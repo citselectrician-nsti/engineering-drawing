@@ -238,6 +238,7 @@ body.th-dark table.dt tr.on td{background:rgba(96,165,250,.18)}
         <button class="tb" id="z100">100%</button>
       </div>
       <button class="tb" id="finalBtn" data-i="finalView">Final View</button>
+      <button class="tb hidden" id="angBtn" title="1st / 3rd angle projection"></button>
       <span class="scaleTag" id="scaleTag"></span>
     </div>
     <div id="errBanner" class="hidden"></div>
@@ -501,12 +502,12 @@ function wrapNote(lines, x, y, h, maxW, s, role) {
 /* =====================================================================
    5. BIS SHEET: frame, centring marks, title block (IS 11665), projection symbol (IS 15021)
    ===================================================================== */
-function projSymbol(cx, cy, s) {
-  const x0 = cx - 12.5, it = [];
-  it.push(I.poly([[x0, cy - 2.5], [x0 + 10, cy - 5], [x0 + 10, cy + 5], [x0, cy + 2.5]], true, "B", s, "sym"));
-  it.push(I.circle(x0 + 20, cy, 2.5, "B", s, "sym"), I.circle(x0 + 20, cy, 5, "B", s, "sym"));
+function projSymbol(cx, cy, s, third) {
+  const x0 = cx - 12.5, it = [], tx = third ? x0 + 15 : x0, ccx = third ? x0 + 5 : x0 + 20;
+  it.push(I.poly([[tx, cy - 2.5], [tx + 10, cy - 5], [tx + 10, cy + 5], [tx, cy + 2.5]], true, "B", s, "sym"));
+  it.push(I.circle(ccx, cy, 2.5, "B", s, "sym"), I.circle(ccx, cy, 5, "B", s, "sym"));
   it.push(I.line(x0 - 2, cy, x0 + 27, cy, "G", s, "sym"));
-  const v = I.line(x0 + 20, cy - 7, x0 + 20, cy + 7, "G", s, "sym"); if (!v.dash) v.lt = "B"; it.push(v);
+  const v = I.line(ccx, cy - 7, ccx, cy + 7, "G", s, "sym"); if (!v.dash) v.lt = "B"; it.push(v);
   return it;
 }
 function sheetItems(L, info, st) {
@@ -532,13 +533,13 @@ function sheetItems(L, info, st) {
     ["CHECKED", c(67), r(39), 2.5, "start"], ["INSTRUCTOR", c(100), r(47.5), 3.5, "middle"],
     ["SCALE", c(137), r(39), 2.5, "start"], [info.scale, c(160), r(48), 5, "middle", "scale"],
     ["DATE", c(2), r(54), 2.5, "start"], ["DD-MM-YYYY", c(32.5), r(62.5), 3.5, "middle"],
-    ["FIRST ANGLE PROJECTION", c(100), r(56), 2.5, "middle"], ["ALL DIMENSIONS IN mm", c(100), r(62), 2.5, "middle"]
+    [info.angle === 3 ? "THIRD ANGLE PROJECTION" : "FIRST ANGLE PROJECTION", c(100), r(56), 2.5, "middle"], ["ALL DIMENSIONS IN mm", c(100), r(62), 2.5, "middle"]
   ];
   for (const [str, x, y, h, an, tag] of T) {
     if (st) { const w = tw(str, h), x0 = an === "middle" ? x - w / 2 : x; it.push(I.line(x0 - 1.5, y, x0 + w + 1.5, y, "C", S("guide"), "guide"), I.line(x0 - 1.5, y - h, x0 + w + 1.5, y - h, "C", S("guide"), "guide")); }
     it.push(I.text(str, x, y, h, { anchor: an }, S("txt"), "tbt", tag ? { tag } : {}));
   }
-  it.push(...projSymbol(c(160), r(57.5), S("sym")));
+  it.push(...projSymbol(c(160), r(57.5), S("sym"), info.angle === 3));
   return it;
 }
 
@@ -629,8 +630,9 @@ function buildJob(ji, paperId, params) {
   const L = PAPER[paperId], J = JOBS[ji];
   const r = J.build(L, Object.assign({}, J.params || {}, params || {}));
   let items = r.items;
-  if (J.id !== "layout") items = sheetItems(L, { title: J.tbTitle, scale: r.scale }).concat(items);
-  const givenItems = wrapNote(["GIVEN:"].concat(J.given), L.B.x + 2, L.B.y + 2, 3.5, L.B.w - 4, -2, "given");
+  if (J.id !== "layout") items = sheetItems(L, { title: r.angle === 3 ? J.tbTitle.replace("LEFT VIEW", "RIGHT VIEW").replace("1ST QUADRANT", "3RD QUADRANT") : J.tbTitle, scale: r.scale, angle: r.angle || J.angle }).concat(items);
+  const gv = r.angle === 3 && J.flipQ ? J.given.map((g) => g.replace(/ABOVE HP/g, "#B#").replace(/BELOW HP/g, "ABOVE HP").replace(/#B#/g, "BELOW HP").replace(/IN FRONT OF VP/g, "#F#").replace(/BEHIND VP/g, "IN FRONT OF VP").replace(/#F#/g, "BEHIND VP")).concat(["3RD ANGLE (QUADRANT III)"]) : r.angle === 3 ? J.given.map((g) => g.replace(/LEFT VIEW/g, "RIGHT VIEW")).concat(["3RD ANGLE PROJECTION"]) : J.given;
+  const givenItems = wrapNote(["GIVEN:"].concat(gv), L.B.x + 2, L.B.y + 2, 3.5, L.B.w - 4, -2, "given");
   return { L, items, givenItems, res: r, J };
 }
 
@@ -719,12 +721,14 @@ JOBS.push({
 });
 
 /* ---------- generic points job ---------- */
+const ANGLEABLE = { pt1q: 1, ptside: 1 };
 function pointsJob(id, title, given, steps, ext, extra) {
-  return { id, tbTitle: title, steps, given,
-    build(L) { const F = fitPlace(ext, [10, 8, 10, 8], L.A), k = F.k, T = F.T, it = [], pts = PTS[id];
+  return { id, tbTitle: title, steps, given, angleable: !!ANGLEABLE[id], flipQ: !!ANGLEABLE[id],
+    build(L, prm) { const A3 = !!ANGLEABLE[id] && prm && prm.angle === 3, ex = A3 ? [ext[0], -ext[3], ext[2], -ext[1]] : ext;
+      const F = fitPlace(ex, [10, 8, 10, 8], L.A), k = F.k, T = F.T, it = [], pts = PTS[id].map((p) => (A3 ? Object.assign({}, p, { h: -p.h, d: -p.d }) : p));
       xyLine(it, T, ext[0] + 5, ext[2] - 5, 0);
-      const r = extra(it, T, k, pts, L) || {};
-      return Object.assign({ items: it, scale: scaleStr(F.sc), k, pts: pts.map((p) => ({ n: p.n, h: p.h, d: p.d, side: !!p.side })) }, r); } };
+      const r = extra(it, T, k, pts, L, A3) || {};
+      return Object.assign({ items: it, scale: scaleStr(F.sc), k, angle: A3 ? 3 : 1, pts: pts.map((p) => ({ n: p.n, h: p.h, d: p.d, side: !!p.side })) }, r); } };
 }
 /* ---------- JOB 2: POINTS IN QUADRANT I AND ON THE PLANES ---------- */
 JOBS.push(pointsJob("pt1q", "POINTS - 1ST QUADRANT", ["A: 20 ABOVE HP, 30 IN FRONT OF VP", "B: ON HP, 25 IN FRONT OF VP", "C: 30 ABOVE HP, ON VP", "D: ON HP AND VP"], [
@@ -734,7 +738,7 @@ JOBS.push(pointsJob("pt1q", "POINTS - 1ST QUADRANT", ["A: 20 ABOVE HP, 30 IN FRO
   { tool: "scale", pg: "HB", meas: "c' 30 up · c on XY", form: "point on VP" },
   { tool: "pencil", pg: "HB", meas: "d', d on XY", form: "point on both planes" },
   { tool: "pencil", pg: "H", meas: "h = 3.5", form: "notes" }],
-  [-20, -42, 140, 42], (it, T, k, pts, L) => { pts.forEach((P, i) => pointViews(it, T, k, P, i + 1));
+  [-20, -42, 140, 42], (it, T, k, pts, L, A3) => { pts.forEach((P, i) => pointViews(it, T, k, P, i + 1));
     it.push(...wrapNote(["FRONT VIEW HEIGHT = DISTANCE FROM HP", "TOP VIEW DEPTH = DISTANCE FROM VP", "ON HP: a' ON XY. ON VP: a ON XY"], L.B.x + 2, L.B.y + 3, 3.5, L.B.w - 4, 5, "note"));
     return { dims: ["20", "30", "25", "30"] }; }));
 /* ---------- JOB 3: POINTS IN ALL FOUR QUADRANTS ---------- */
@@ -749,18 +753,18 @@ JOBS.push(pointsJob("pt4q", "POINTS - FOUR QUADRANTS", ["P: 25 ABOVE HP, 20 IN F
     it.push(...wrapNote(["1ST Q: a' ABOVE, a BELOW XY", "2ND Q: BOTH ABOVE XY - 4TH Q: BOTH BELOW XY", "3RD Q: a' BELOW, a ABOVE XY"], L.B.x + 2, L.B.y + 3, 3.5, L.B.w - 4, 5, "note"));
     return { dims: ["25", "20", "20", "30", "25", "15", "30", "20"] }; }));
 /* ---------- JOB 4: SIDE VIEW OF POINTS ---------- */
-JOBS.push(pointsJob("ptside", "POINTS - SIDE VIEW", ["A: 30 ABOVE HP, 20 IN FRONT OF VP", "B: 15 ABOVE HP, 35 IN FRONT OF VP", "LEFT SIDE VIEW (1ST ANGLE)"], [
+JOBS.push(pointsJob("ptside", "POINTS - SIDE VIEW", ["A: 30 ABOVE HP, 20 IN FRONT OF VP", "B: 15 ABOVE HP, 35 IN FRONT OF VP", "SIDE VIEW ON THE RIGHT"], [
   { tool: "drafter", pg: "2H", meas: "XY, X1Y1, 45° line", form: "side-view reference and mitre line" },
   { tool: "scale", pg: "HB", meas: "a' 30 up · a 20 down", form: "front and top views of A" },
   { tool: "scale", pg: "HB", meas: "b' 15 up · b 35 down", form: "front and top views of B" },
   { tool: "set45", pg: "2H", meas: "a → 45° line → up", form: "a'' level with a', 20 from X1Y1", chk: { v: (C) => 20 * C.res.k, tol: 0.5 } },
   { tool: "set45", pg: "2H", meas: "b → 45° line → up", form: "b'' level with b', 35 from X1Y1" },
   { tool: "pencil", pg: "H", meas: "h = 3.5", form: "notes" }],
-  [-25, -42, 128, 47], (it, T, k, pts, L) => { const xr = 70, R0 = T([xr, -40]), R1 = T([xr, 45]), M0 = T([xr, 0]), M1 = T([xr + 45, 45]);
-    it.push(I.line(R0[0], R0[1], R1[0], R1[1], "B", 0, "x1y1"), lbl("X1", R0, [1.5, 1], 0), lbl("Y1", R1, [1.5, 1], 0), I.line(M0[0], M0[1], M1[0], M1[1], "B", 0, "mitre"), lbl("45°", M0, [10, 5], 0));
-    pts.forEach((P, i) => { const { F, Tv } = pointViews(it, T, k, P, i + 1), s = i + 3, m = T([xr + P.d, P.d]), S = T([xr + P.d, -P.h]);
+  [-25, -42, 128, 47], (it, T, k, pts, L, A3) => { const xr = 70, sg = A3 ? -1 : 1, R0 = T([xr, -40 * sg]), R1 = T([xr, 45 * sg]), M0 = T([xr, 0]), M1 = T([xr + 45, 45 * sg]);
+    it.push(I.line(R0[0], R0[1], R1[0], R1[1], "B", 0, "x1y1"), lbl("X1", R0, [1.5, A3 ? 4 : 1], 0), lbl("Y1", R1, [1.5, A3 ? -1 : 1], 0), I.line(M0[0], M0[1], M1[0], M1[1], "B", 0, "mitre"), lbl("45°", M0, [10, A3 ? -3 : 5], 0));
+    pts.forEach((P, i) => { const { F, Tv } = pointViews(it, T, k, P, i + 1), s = i + 3, ad = Math.abs(P.d), m = T([xr + ad, P.d]), S = T([xr + ad, -P.h]);
       it.push(cline(Tv, m, s, "sproj"), cline(m, S, s, "sproj"), cline(F, S, s, "sproj"), I.dot(S[0], S[1], s, { role: "sv", pn: P.n }), lbl(P.n.toLowerCase() + "''", S, [1.6, -1.6], s)); });
-    it.push(...wrapNote(["a'' IS LEVEL WITH a'", "DISTANCE OF a'' FROM X1Y1 = DISTANCE OF A FROM VP", "LEFT VIEW IS DRAWN ON THE RIGHT (1ST ANGLE)"], L.B.x + 2, L.B.y + 3, 3.5, L.B.w - 4, 5, "note"));
+    it.push(...wrapNote(["a'' IS LEVEL WITH a'", A3 ? "DISTANCE OF a'' FROM X1Y1 = DISTANCE OF A BEHIND VP" : "DISTANCE OF a'' FROM X1Y1 = DISTANCE OF A FROM VP", A3 ? "RIGHT VIEW IS DRAWN ON THE RIGHT (3RD ANGLE)" : "LEFT VIEW IS DRAWN ON THE RIGHT (1ST ANGLE)"], L.B.x + 2, L.B.y + 3, 3.5, L.B.w - 4, 5, "note"));
     return { dims: ["30", "20", "15", "35"] }; }));
 /* ---------- JOB 5: TWO POINTS, PROJECTORS APART ---------- */
 JOBS.push(pointsJob("ptdist", "POINTS - DISTANCE APART", ["A: 25 ABOVE HP, 15 IN FRONT OF VP", "B: 20 BELOW HP, 40 BEHIND VP", "PROJECTORS 50 APART"], [
@@ -806,7 +810,7 @@ SHEET.teachPair = function (j) {
 /* ---------- 3D: VP, HP (and PP); point with projections; unfold HP / PP ---------- */
 SHEET.scene3D = function (job, ctx) {
   const { THREE, scene, cam, target, extras, ST } = ctx;
-  const pts = job === "planes" ? [{ n: "A", x: 30, h: 20, d: 25 }] : PTS[job], side = job === "ptside", x0 = -30, x1 = side ? 70 : 150;
+  const a3 = ANGLEABLE[job] && ST.params && ST.params.angle === 3, pts = job === "planes" ? [{ n: "A", x: 30, h: 20, d: 25 }] : PTS[job].map((p) => (a3 ? Object.assign({}, p, { h: -p.h, d: -p.d }) : p)), side = job === "ptside", x0 = -30, x1 = side ? 70 : 150;
   const pm = (c, o) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, side: THREE.DoubleSide, depthWrite: false });
   const vp = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, 100), pm(0x60a5fa, 0.22)); vp.position.set((x0 + x1) / 2, 0, 0); scene.add(vp);
   const hpG = new THREE.Group(); scene.add(hpG); const hp = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, 100), pm(0xf59e0b, 0.22)); hp.rotation.x = -Math.PI / 2; hp.position.set((x0 + x1) / 2, 0, 0); hpG.add(hp);
@@ -977,6 +981,7 @@ const CORE_I18N = {
    "scaleLbl": "Scale",
    "jobScale": "Scale on sheet",
    "examTimer": "Time left",
+   "ang3note": "3rd ANGLE: top view ABOVE the front view, side view on the side it is seen from; for points/lines read ABOVE↔BELOW and IN FRONT↔BEHIND.",
    "confirmReset": "Clear all progress for Sheet {sheet}?"
   },
   "tools": {
@@ -1128,7 +1133,7 @@ const CORE_I18N = {
    "scaleLbl": "Scale",
    "jobScale": "शीट पर scale",
    "examTimer": "बचा समय",
-   "confirmReset": "Sheet {sheet} की सारी प्रगति हटाएँ?"
+   "ang3note": "3rd ANGLE: top view front view के ऊपर, side view उसी तरफ़ जिधर से देखा; points/lines में ऊपर↔नीचे और सामने↔पीछे पढ़ें।", "confirmReset": "Sheet {sheet} की सारी प्रगति हटाएँ?"
   },
   "tools": {
    "board": "ड्रॉइंग बोर्ड और क्लिप",
@@ -1279,7 +1284,7 @@ const CORE_I18N = {
    "scaleLbl": "Scale",
    "jobScale": "ഷീറ്റിലെ scale",
    "examTimer": "ബാക്കി സമയം",
-   "confirmReset": "Sheet {sheet}-ന്റെ എല്ലാ പുരോഗതിയും മായ്ക്കണോ?"
+   "ang3note": "3rd ANGLE: top view front view-ന് മുകളിൽ, side view കാണുന്ന വശത്ത്; points/lines-ൽ മുകളിൽ↔താഴെ, മുന്നിൽ↔പിന്നിൽ എന്ന് വായിക്കുക.", "confirmReset": "Sheet {sheet}-ന്റെ എല്ലാ പുരോഗതിയും മായ്ക്കണോ?"
   },
   "tools": {
    "board": "ഡ്രോയിംഗ് ബോർഡ്, ക്ലിപ്പ്",
@@ -1530,9 +1535,9 @@ const V = (() => {
       const ok = exp.every((e) => ls.some((l) => near(l.x1, e[0]) && near(l.y1, e[1]) && near(l.x2, e[2]) && near(l.y2, e[3])));
       out.push(R("tbgrid", "Title block rows 15/20/15/15, columns 135|50 and 65|70|50", ok, `${ls.length} lines`)); }
     if (want("tbfields")) { const strs = by("tbt").map((e) => meta(e).str);
-      const need = ["TITLE", "SHEET NO.", "DRAWN", "CHECKED", "SCALE", "DATE", "FIRST ANGLE PROJECTION", "ALL DIMENSIONS IN mm"];
+      const third = ctx.res && ctx.res.angle === 3, need = ["TITLE", "SHEET NO.", "DRAWN", "CHECKED", "SCALE", "DATE", third ? "THIRD ANGLE PROJECTION" : "FIRST ANGLE PROJECTION", "ALL DIMENSIONS IN mm"];
       const miss = need.filter((n) => !strs.includes(n));
-      out.push(R("tbfields", "Title block fields + 1st-angle symbol + ALL DIMENSIONS IN mm", !miss.length && by("sym").length >= 5, miss.join(", ") || "complete")); }
+      out.push(R("tbfields", "Title block fields + projection symbol + ALL DIMENSIONS IN mm", !miss.length && by("sym").length >= 5, miss.join(", ") || "complete")); }
     if (want("scale")) { const st = by("tbt").find((e) => meta(e).tag === "scale"), sv = st ? meta(st).str : "";
       const notes = all.filter((e) => meta(e).scaleNote).map((e) => meta(e).scaleNote);
       const ok = isStd(sv) && notes.every((s) => STD_SCALES.some(([a, b]) => a === s[0] && b === s[1])) && (sv !== "AS SHOWN" || notes.length > 0);
@@ -1783,7 +1788,7 @@ const V = (() => {
             else if (Math.abs(l.x1 - F[0]) > 0.05 || [F[1], Tq[1], Y0].some((y) => y < lo || y > hi)) bad.push(`${P.n}: projector does not join ${nm}', ${nm} through XY`); } }
           if (P.side) { const sv = pm("sv", P.n); if (!sv || !x1) { bad.push(`${P.n}: side view / X1Y1 missing`); continue; } const S = dotC(sv), X1 = lineOf(x1).x1;
             if (Math.abs(S[1] - F[1]) > 0.05) bad.push(`${nm}'' not level with ${nm}'`);
-            if (Math.abs((S[0] - X1) - P.d * k) > 0.1) bad.push(`${nm}'' ${((S[0] - X1) / k).toFixed(1)} from X1Y1 ≠ ${P.d}`); } }
+            if (Math.abs((S[0] - X1) - Math.abs(P.d) * k) > 0.1) bad.push(`${nm}'' ${((S[0] - X1) / k).toFixed(1)} from X1Y1 ≠ ${Math.abs(P.d)}`); } }
         for (const e of byR("join")) { const j = meta(e).pj, l = lineOf(e), a = pm(j.v, j.a), b = pm(j.v, j.b); if (!a || !b) { bad.push("join: views missing"); continue; }
           const A = dotC(a), B = dotC(b), ok = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]) < 0.05;
           if (!((ok([l.x1, l.y1], A) && ok([l.x2, l.y2], B)) || (ok([l.x1, l.y1], B) && ok([l.x2, l.y2], A)))) bad.push(`${j.v === "fv" ? "front" : "top"}-view line not joining its two views`); } }
@@ -1804,9 +1809,10 @@ const V = (() => {
       const RAY = { front: (u, v) => { const o = []; let pv = false; for (let t = -1; t <= D + 1; t += 0.2) { const c = IN(u, t, H - v); if (c !== pv) { o.push(t); pv = c; } } return o; },
         top: (u, v) => { const o = []; let pv = false; for (let t = -1; t <= H + 1; t += 0.2) { const c = IN(u, D - v, H - t); if (c !== pv) { o.push(t); pv = c; } } return o; },
         side: (u, v) => { const o = []; let pv = false; for (let t = -1; t <= W + 1; t += 0.2) { const c = IN(t, D - u, H - v); if (c !== pv) { o.push(t); pv = c; } } return o; } };
-      const SZ = { front: [W, H], top: [W, D], side: [D, H] }, TH = 1.2;
+      RAY.right = (u, v) => { const o = []; let pv = false; for (let t = -1; t <= W + 1; t += 0.2) { const c = IN(W - t, u, H - v); if (c !== pv) { o.push(t); pv = c; } } return o; };
+      const SZ = { front: [W, H], top: [W, D], side: [D, H], right: [D, H] }, TH = 1.2;
       const diff = (a, b) => { if (a.length !== b.length) { if (!a.length || !b.length || Math.abs(a[0] - b[0]) > TH) return "front"; return "back"; } let front = a.length && Math.abs(a[0] - b[0]) > TH, any = front; for (let i = 0; i < a.length; i++) if (Math.abs(a[i] - b[i]) > TH) any = true; return front ? "front" : any ? "back" : null; };
-      for (const view of ["front", "top", "side"]) { const els = all.filter((e) => e.getAttribute("data-view") === view && ["vis", "hid", "hole"].includes(e.getAttribute("data-role")));
+      for (const view of ctx.res.ortho.views || ["front", "top", "side"]) { const els = all.filter((e) => e.getAttribute("data-view") === view && ["vis", "hid", "hole"].includes(e.getAttribute("data-role")));
         if (!els.length) { bad.push(`${view} view missing`); continue; }
         const toV = (x, y) => [(x - O[view][0]) / k, (y - O[view][1]) / k], prims = [];
         for (const e of els) { const lt = e.getAttribute("data-lt"), l = lineOf(e);
@@ -1883,7 +1889,7 @@ try { const sv = JSON.parse(localStorage.getItem(LSKEY) || "{}"); if (sv.alongV 
 ST.final = false; ST.step = Math.max(0, ST.step | 0);
 const save = () => { try { localStorage.setItem(LSKEY, JSON.stringify({ lang: ST.lang, theme: ST.theme, fs: ST.fs, paper: ST.paper, job: ST.job, level: ST.level, along: ST.along, alongV: 2, tab: ST.tab, params: ST.params, prog: ST.prog, rate: ST.rate, sound: ST.sound })); } catch (e) {} };
 const T = () => I18N[ST.lang], U = () => I18N[ST.lang].ui;
-const JT = (ji) => I18N[ST.lang].jobs[JOBS[ji].id];
+const JT = (ji) => { const j = I18N[ST.lang].jobs[JOBS[ji].id]; return ST.params.angle === 3 && JOBS[ji].angleable && j.steps3 ? Object.assign({}, j, { steps: j.steps3 }) : j; };
 const fmt = (s, o) => s.replace(/\{(\w+)\}/g, (m, k) => (o[k] !== undefined ? o[k] : m));
 let CUR = null, VAL = null, hinted = new Set(), playing = false, animToken = 0, revealed = false, examEnd = 0, examTimer = null;
 const svg = $("#sheet");
@@ -1905,8 +1911,10 @@ const ICON = {
 const iconSVG = (k) => `<svg viewBox="0 0 30 30" aria-hidden="true">${ICON[k] || ICON.pencil}</svg>`;
 
 /* ---------------- build / validate current ---------------- */
+function syncAng() { const b = $("#angBtn"), J = JOBS[ST.job]; if (!b) return; b.classList.toggle("hidden", !J.angleable); const a = ST.params.angle === 3 ? 3 : 1;
+  b.innerHTML = `<b>${a === 1 ? "1st" : "3rd"}</b> ∠ <small>${a === 1 ? "→ 3rd" : "→ 1st"}</small>`; }
 function rebuild() {
-  CUR = buildJob(ST.job, ST.paper, ST.params); if (isMob()) VB = null;
+  CUR = buildJob(ST.job, ST.paper, ST.params); if (isMob()) VB = null; syncAng();
   const v = V.validateJob(ST.job, ST.paper, ST.params); VAL = v.rules;
   const fails = VAL.filter((r) => !r.pass).length;
   const eb = $("#errBanner"); if (fails) { eb.textContent = fmt(U().errors, { n: fails }); eb.classList.remove("hidden"); } else eb.classList.add("hidden");
@@ -1991,6 +1999,7 @@ function updateCaption() {
   else if (ST.level === 3) { $("#capTitle").textContent = JT(ST.job).name; $("#capText").textContent = u.examMode; $("#capWhy").textContent = ""; }
   else if (ST.level === 2) { $("#capTitle").textContent = tx[0]; $("#capText").textContent = `${st.meas}  ·  ${st.form}`; $("#capWhy").textContent = hinted.has(ST.step) ? tx[1] : u.hintMode; }
   else { $("#capTitle").textContent = tx[0] + (last && ST.prog[job.id] && ST.prog[job.id].l1 ? "  ·  " + u.complete : ""); $("#capText").textContent = tx[1]; $("#capWhy").textContent = `${u.why} ${tx[2]}`; }
+  if (ST.params.angle === 3 && job.angleable && !JT(ST.job).steps3 && !ST.final && ST.level !== 3) $("#capWhy").textContent = (U().ang3note || "3rd angle: top view ABOVE the front view, side view on the side it is seen from.") + "  " + $("#capWhy").textContent;
   $("#cue").innerHTML = `${iconSVG(st.tool)}<div><b>${T().tools[st.tool] || ""}</b><br>${u.pencil}: <span class="pg">${st.pg}</span> · ${st.meas}</div>`;
   $("#cue").classList.toggle("hidden", ST.level === 3 || ST.final || revealed);
   $("#prevBtn").disabled = ST.level === 3 || ST.step === 0 || ST.final;
@@ -2315,6 +2324,7 @@ $("#prevBtn").onclick = prev;
 $("#playBtn").onclick = () => { playing = !playing; updateCaption(); if (playing) { if (ST.step === nSteps() - 1 && isDone()) { ST.step = 0; } showStep(true); } else { speechSynthesis && speechSynthesis.cancel(); } };
 $("#hintBtn").onclick = () => { hinted.add(ST.step); updateCaption(); drawSheet(true).then(() => { speakStep(); if (ST.along) showAlong(); }); };
 const syncSnd = () => { const b = $("#speakBtn"); b.textContent = ST.sound ? "🔊" : "🔇"; b.title = ST.sound ? "Sound on – tap to mute" : "Sound off – tap to turn on"; b.setAttribute("aria-pressed", ST.sound); };
+$("#angBtn").onclick = () => { ST.params.angle = ST.params.angle === 3 ? 1 : 3; save(); VB = null; rebuild(); drawSheet(false); showStep(false); updateCaption(); if (ST.tab === "d3" || ST.tab) renderPane(); };
 $("#speakBtn").onclick = () => { ST.sound = !ST.sound; save(); syncSnd();
   if (!ST.sound) { try { speechSynthesis.cancel(); } catch (e) {} } else { const tx = JT(ST.job).steps[ST.step]; speak(`${tx[0]}. ${tx[1]} ${tx[2]}`); } };
 syncSnd();
@@ -2341,8 +2351,8 @@ window.addEventListener("resize", () => { sizeSheet(); applyVB(); document.docum
 function boot() {
   rebuild(); renderChrome(); renderPane(); fitVB(); showStep(false); updateCaption(); requestAnimationFrame(() => { sizeSheet(); applyVB(); });
   // console self-test: every job, both papers
-  if (/selftest/.test(location.search)) setTimeout(() => { for (const p of ["A3", "A4"]) JOBS.forEach((j, i) => { const r = V.validateJob(i, p, ST.params).rules; const f = r.filter((x) => !x.pass);
-    console.log(`[VALIDATOR] ${p} ${j.id}: ${f.length ? "FAIL – " + f.map((x) => x.id + " (" + x.val + ")").join("; ") : "PASS (" + r.length + " rules)"}`); });
+  if (/selftest/.test(location.search)) setTimeout(() => { for (const p of ["A3", "A4"]) JOBS.forEach((j, i) => { for (const ang of j.angleable ? [1, 3] : [1]) { const r = V.validateJob(i, p, Object.assign({}, ST.params, { angle: ang })).rules; const f = r.filter((x) => !x.pass);
+    console.log(`[VALIDATOR] ${p} ${j.id}${ang === 3 ? " (3rd)" : ""}: ${f.length ? "FAIL – " + f.map((x) => x.id + " (" + x.val + ")").join("; ") : "PASS (" + r.length + " rules)"}`); } });
     V.selfTest().forEach((t) => console.log(`[SELF-TEST] ${t.name}: ${t.caught && t.cleanPass ? "PASS (fault caught)" : "FAIL"}`)); }, 300);
 }
 boot();
