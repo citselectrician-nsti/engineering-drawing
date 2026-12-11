@@ -673,7 +673,7 @@ function in3(S, p) { const e = 1e-3;
   for (const h of S.holes) { const [u, v, w] = h.ax === "z" ? [p[0], p[1], p[2]] : h.ax === "y" ? [p[0], p[2], p[1]] : [p[1], p[2], p[0]]; if (w >= h.lo - e && w <= h.hi + e && Math.hypot(u - h.a, v - h.b) <= h.r + e) return false; }
   return true; }
 const VDIR = { front: [0, -1, 0], top: [0, 0, 1], side: [-1, 0, 0] };
-const VMAP = (S) => ({ front: (x, y, z) => [x, S.H - z], top: (x, y, z) => [x, S.D - y], side: (x, y, z) => [S.D - y, S.H - z] });
+let VMAP = (S) => ({ front: (x, y, z) => [x, S.H - z], top: (x, y, z) => [x, S.D - y], side: (x, y, z) => [S.D - y, S.H - z] });
 function vis3(S, p, v) { for (let t = 0.3; t < 300; t += 0.3) { const q = [p[0] + v[0] * t, p[1] + v[1] * t, p[2] + v[2] * t]; if (in3(S, q)) return false; if (q.some((c) => c < -2 || c > 400)) return true; } return true; }
 const AX = (h) => (h.ax === "z" ? 2 : h.ax === "y" ? 1 : 0);
 const hp = (h, u, v, w) => (h.ax === "z" ? [u, v, w] : h.ax === "y" ? [u, w, v] : [w, u, v]);
@@ -772,26 +772,89 @@ SHEET.teachPair = function (j) {
   if (j === "misssv" || j === "bracket") { R(w, 40, 10, 40, 40); w.push(I.circle(60, 30, 8, "A", 0, "x")); R(r, 40, 10, 40, 40); r.push(I.line(52, 10, 52, 50, "F", 0, "x"), I.line(68, 10, 68, 50, "F", 0, "x")); }
   return [staticSVG(w, Lp, "mini"), staticSVG(r, Lp, "mini")];
 };
-/* ---------- 3D: exact box-cell mesh + dark hole cylinders; snap to FV / TV / LSV ---------- */
-SHEET.scene3D = function (job, ctx) {
-  const { THREE, scene, cam, target, extras, ST } = ctx, sp = SOL[{ views3: "lblock", hidden: "hidden", misssv: "rib", misstv: "notch", bracket: "bracket" }[job]], S = mkSolid(sp);
+/* ---------- 3D: projection box – 1st angle vs 3rd angle, projectors, views on the planes, unfolding ---------- */
+VDIR.right = [1, 0, 0];
+const VMAP0 = VMAP; VMAP = (S) => Object.assign(VMAP0(S), { right: (x, y, z) => [y, S.H - z] });
+function solidMesh(THREE, S, T3) {
   const xs = [...new Set([...S.boxes, ...S.cuts].flatMap((b) => [b[0], b[1]]))].sort((a, b) => a - b), ys = [...new Set([...S.boxes, ...S.cuts].flatMap((b) => [b[2], b[3]]))].sort((a, b) => a - b), zs = [...new Set([...S.boxes, ...S.cuts].flatMap((b) => [b[4], b[5]]))].sort((a, b) => a - b);
   const S0 = { boxes: S.boxes, cuts: S.cuts, holes: [] }, cell = (i, j, l) => i >= 0 && j >= 0 && l >= 0 && i < xs.length - 1 && j < ys.length - 1 && l < zs.length - 1 && in3(S0, [(xs[i] + xs[i + 1]) / 2, (ys[j] + ys[j + 1]) / 2, (zs[l] + zs[l + 1]) / 2]);
-  const pos = [], T3 = (x, y, z) => [x, z, -y];
-  const quad = (a, b, c, d) => pos.push(...T3(...a), ...T3(...b), ...T3(...c), ...T3(...a), ...T3(...c), ...T3(...d));
+  const pos = [], quad = (a, b, c, d) => pos.push(...T3(...a), ...T3(...b), ...T3(...c), ...T3(...a), ...T3(...c), ...T3(...d));
   for (let i = 0; i < xs.length - 1; i++) for (let j = 0; j < ys.length - 1; j++) for (let l = 0; l < zs.length - 1; l++) { if (!cell(i, j, l)) continue; const [x0, x1, y0, y1, z0, z1] = [xs[i], xs[i + 1], ys[j], ys[j + 1], zs[l], zs[l + 1]];
     if (!cell(i - 1, j, l)) quad([x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0]); if (!cell(i + 1, j, l)) quad([x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [x1, y0, z1]);
     if (!cell(i, j - 1, l)) quad([x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1]); if (!cell(i, j + 1, l)) quad([x0, y1, z0], [x0, y1, z1], [x1, y1, z1], [x1, y1, z0]);
     if (!cell(i, j, l - 1)) quad([x0, y0, z0], [x0, y1, z0], [x1, y1, z0], [x1, y0, z0]); if (!cell(i, j, l + 1)) quad([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]); }
   const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
-  scene.add(new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0xcbd5e1, side: THREE.DoubleSide, flatShading: true })));
-  scene.add(new THREE.LineSegments(new THREE.EdgesGeometry(g, 1), new THREE.LineBasicMaterial({ color: 0x111111 })));
-  for (const h of S.holes) { const m = new THREE.Mesh(new THREE.CylinderGeometry(h.r, h.r, h.hi - h.lo + 0.3, 40), new THREE.MeshBasicMaterial({ color: 0x1f2937 })); const c = hp(h, h.a, h.b, (h.lo + h.hi) / 2); m.position.set(...T3(...c)); if (h.ax === "y") m.rotation.x = Math.PI / 2; if (h.ax === "x") m.rotation.z = Math.PI / 2; scene.add(m); }
-  scene.add(new THREE.GridHelper(300, 15, 0xcccccc, 0xe5e7eb));
-  target.set(S.W / 2, S.H / 2, -S.D / 2); cam.position.set(S.W / 2 - 140, S.H + 110, 170);
-  const lab = { en: ["Front", "Top", "Left side", "Free"], hi: ["सामने से", "ऊपर से", "बाईं ओर से", "मुक्त"], ml: ["മുന്നിൽ നിന്ന്", "മുകളിൽ നിന്ന്", "ഇടത് വശം", "സ്വതന്ത്രം"] }[ST.lang];
-  extras.innerHTML = `<div class="btnrow">${lab.map((t, i) => `<button class="btn" id="v3_${i}">${t}</button>`).join("")}</div>`;
-  const dirs = [[0, 0, 1], [0, 1, 0.0001], [-1, 0, 0], [-1, 0.8, 1.2]]; dirs.forEach((d, i) => { document.getElementById("v3_" + i).onclick = () => { const v = new THREE.Vector3(...d).normalize().multiplyScalar(260); cam.position.copy(target.clone().add(v)); }; });
+  const grp = new THREE.Group(); grp.add(new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0xcbd5e1, side: THREE.DoubleSide, flatShading: true, polygonOffset: true, polygonOffsetFactor: 1 })));
+  grp.add(new THREE.LineSegments(new THREE.EdgesGeometry(g, 1), new THREE.LineBasicMaterial({ color: 0x111111 })));
+  for (const h of S.holes) { const m = new THREE.Mesh(new THREE.CylinderGeometry(h.r, h.r, h.hi - h.lo + 0.3, 40), new THREE.MeshBasicMaterial({ color: 0x1f2937 })); m.position.set(...T3(...hp(h, h.a, h.b, (h.lo + h.hi) / 2))); if (h.ax === "y") m.rotation.x = Math.PI / 2; if (h.ax === "x") m.rotation.z = Math.PI / 2; grp.add(m); }
+  return { grp, xs, ys, zs, S0 };
+}
+const PB_TXT = {
+  en: { a1: "1st angle", a3: "3rd angle", proj: "1 · Project", unf: "2 · Unfold", fold: "Fold back", free: "Free view", fr: "Front", n1: ["1st ANGLE: the object is in quadrant I – in front of VP, above HP.", "Order: OBSERVER → OBJECT → PLANE. Rays pass the object and print the views on the planes behind it.", "Unfold: HP swings DOWN, the side plane swings RIGHT. Top view comes BELOW the front view; LEFT view on the RIGHT.", "Indian standard (BIS SP 46) uses the 1st angle."], n3: ["3rd ANGLE: the object is in quadrant III – behind VP, below HP.", "Order: OBSERVER → PLANE → OBJECT. The planes are like glass; the views form on the glass in front of the object.", "Unfold: HP swings UP, the side plane swings RIGHT. Top view comes ABOVE the front view; RIGHT view on the RIGHT.", "Used in USA; recognise it by its symbol."] },
+  hi: { a1: "1st angle", a3: "3rd angle", proj: "1 · Project", unf: "2 · खोलें", fold: "वापस मोड़ें", free: "मुक्त दृष्टि", fr: "सामने से", n1: ["1st ANGLE: object quadrant I में – VP के सामने, HP के ऊपर।", "क्रम: OBSERVER → OBJECT → PLANE। किरणें object से होकर पीछे के planes पर views छापती हैं।", "खोलें: HP नीचे घूमता है, side plane दाईं ओर। Top view front view के नीचे; LEFT view दाईं ओर।", "भारतीय मानक (BIS SP 46) में 1st angle।"], n3: ["3rd ANGLE: object quadrant III में – VP के पीछे, HP के नीचे।", "क्रम: OBSERVER → PLANE → OBJECT। Planes काँच जैसे हैं; views object के सामने काँच पर बनते हैं।", "खोलें: HP ऊपर घूमता है, side plane दाईं ओर। Top view front view के ऊपर; RIGHT view दाईं ओर।", "USA में प्रचलित; symbol से पहचानें।"] },
+  ml: { a1: "1st angle", a3: "3rd angle", proj: "1 · Project", unf: "2 · തുറക്കുക", fold: "തിരികെ മടക്കുക", free: "സ്വതന്ത്ര കാഴ്ച", fr: "മുന്നിൽ നിന്ന്", n1: ["1st ANGLE: object quadrant I-ൽ – VP-ക്ക് മുന്നിൽ, HP-ക്ക് മുകളിൽ.", "ക്രമം: OBSERVER → OBJECT → PLANE. കിരണങ്ങൾ object കടന്ന് പിന്നിലെ planes-ൽ views പതിപ്പിക്കുന്നു.", "തുറക്കുക: HP താഴേക്ക്, side plane വലത്തേക്ക്. Top view front view-ന് താഴെ; LEFT view വലത്ത്.", "ഇന്ത്യൻ മാനദണ്ഡം (BIS SP 46) 1st angle."], n3: ["3rd ANGLE: object quadrant III-ൽ – VP-ക്ക് പിന്നിൽ, HP-ക്ക് താഴെ.", "ക്രമം: OBSERVER → PLANE → OBJECT. Planes ഗ്ലാസ് പോലെ; views object-ന് മുന്നിലെ ഗ്ലാസിൽ.", "തുറക്കുക: HP മുകളിലേക്ക്, side plane വലത്തേക്ക്. Top view front view-ന് മുകളിൽ; RIGHT view വലത്ത്.", "USA-യിൽ ഉപയോഗിക്കുന്നു; symbol കൊണ്ട് തിരിച്ചറിയുക."] }
+};
+const symSVG = (first) => { const T = `<polygon points="${first ? "4,6 24,10 24,22 4,26" : "40,10 60,6 60,26 40,22"}" fill="none" stroke="currentColor" stroke-width="1.6"/>`, cx = first ? 46 : 18;
+  return `<svg viewBox="0 0 64 32" width="96" height="48" style="vertical-align:middle;color:var(--ink,#111)">${T}<circle cx="${cx}" cy="16" r="10" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="${cx}" cy="16" r="6" fill="none" stroke="currentColor" stroke-width="1.6"/><line x1="${cx - 13}" y1="16" x2="${cx + 13}" y2="16" stroke="currentColor" stroke-width=".7" stroke-dasharray="4 1 1 1"/><line x1="${cx}" y1="3" x2="${cx}" y2="29" stroke="currentColor" stroke-width=".7" stroke-dasharray="4 1 1 1"/></svg>`; };
+SHEET.scene3D = function (job, ctx) {
+  const { THREE, scene, cam, target, extras, ST } = ctx, S = mkSolid(SOL[{ views3: "lblock", hidden: "hidden", misssv: "rib", misstv: "notch", bracket: "bracket" }[job]]), g = 25, W = S.W, D = S.D, H = S.H;
+  const T3 = (x, y, z) => [x, z, -y], V3 = (x, y, z) => new THREE.Vector3(...T3(x, y, z)), tx = PB_TXT[ST.lang];
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x99aabb, 0.5));
+  const root = new THREE.Group(); scene.add(root); let mode = 1, anim = null, hpG, ppG, rays, solid, eyes;
+  const label = (t, col) => { const c = document.createElement("canvas"), wpx = Math.max(256, t.length * 36); c.width = wpx; c.height = 96; const x = c.getContext("2d"); x.font = "bold 56px sans-serif"; x.fillStyle = col; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(t, wpx / 2, 48);
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false })); sp.scale.set(9 * wpx / 96, 9, 1); return sp; };
+  const lines = (pts2, toW, col, dashed) => { const arr = []; for (const [a, b] of pts2) arr.push(toW(...a), toW(...b)); const geo = new THREE.BufferGeometry().setFromPoints(arr);
+    const m = dashed ? new THREE.LineDashedMaterial({ color: col, dashSize: 2.5, gapSize: 1.5 }) : new THREE.LineBasicMaterial({ color: col }); const L = new THREE.LineSegments(geo, m); if (dashed) L.computeLineDistances(); return L; };
+  const viewOn = (view, toW, col) => { const pr = viewPrims(S, view), G = new THREE.Group(), vis = [], hid = [];
+    for (const s of pr.segs) (s.vis ? vis : hid).push([[s.x1, s.y1], [s.x2, s.y2]]);
+    for (const c of pr.circs) { const a = []; for (let i = 0; i < 48; i++) { const t0 = i / 48 * 2 * Math.PI, t1 = (i + 1) / 48 * 2 * Math.PI; a.push([[c.cx + c.r * Math.cos(t0), c.cy + c.r * Math.sin(t0)], [c.cx + c.r * Math.cos(t1), c.cy + c.r * Math.sin(t1)]]); } (c.vis ? vis : hid).push(...a); }
+    if (vis.length) G.add(lines(vis, toW, col, false)); if (hid.length) G.add(lines(hid, toW, col, true)); return G; };
+  const plane = (w, h, col) => new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false }));
+  const frame = (w, h, col) => new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(w, h)), new THREE.LineBasicMaterial({ color: col }));
+  const corners = () => { const m = solidMesh(THREE, S, T3), out = []; for (const x of m.xs) for (const y of m.ys) for (const z of m.zs) { let n = 0; for (const a of [-1, 1]) for (const b of [-1, 1]) for (const c of [-1, 1]) if (in3(m.S0, [x + a * 0.05, y + b * 0.05, z + c * 0.05])) n++; if (n % 2 === 1) out.push([x, y, z]); } return out; };
+  function build() {
+    while (root.children.length) root.remove(root.children[0]); cancelAnimationFrame(anim);
+    solid = solidMesh(THREE, S, T3).grp; root.add(solid);
+    const first = mode === 1, yV = first ? D + g : -g, zH = first ? -g : H + g, xP = W + g, side = first ? "side" : "right";
+    // VP (fixed) with FV
+    const vpW = W + 2 * g, vpH = H + 2 * g, vp = new THREE.Group(); vp.position.set(W / 2, H / 2, -yV); vp.add(plane(vpW, vpH, 0x3b82f6), frame(vpW, vpH, 0x1d4ed8)); const lv = label("VP", "#1d4ed8"); lv.position.set(-vpW / 2 + 12, vpH / 2 - 6, 0); vp.add(lv); root.add(vp);
+    root.add(viewOn("front", (u, v) => V3(u, yV, H - v), 0x1d4ed8));
+    // HP hinged on its line with VP
+    hpG = new THREE.Group(); hpG.position.set(0, zH, -yV); root.add(hpG);
+    const hpDepth = D + 2 * g, hpm = new THREE.Group(); hpm.add(plane(vpW, hpDepth, 0xf59e0b), frame(vpW, hpDepth, 0xb45309)); hpm.rotation.x = -Math.PI / 2; hpm.position.set(W / 2, 0, first ? hpDepth / 2 : -hpDepth / 2); hpG.add(hpm);
+    const lh = label("HP", "#b45309"); lh.position.set(-g + 12, 0, first ? hpDepth - 8 : -hpDepth + 8); hpG.add(lh);
+    hpG.add(viewOn("top", (u, v) => { const p = V3(u, D - v, zH); return new THREE.Vector3(p.x, 0, p.z + yV); }, 0xb45309));
+    // profile plane hinged on its line with VP
+    ppG = new THREE.Group(); ppG.position.set(xP, 0, -yV); root.add(ppG);
+    const ppm = new THREE.Group(); ppm.add(plane(hpDepth, vpH, 0x10b981), frame(hpDepth, vpH, 0x047857)); ppm.rotation.y = Math.PI / 2; ppm.position.set(0, H / 2, first ? hpDepth / 2 : -hpDepth / 2); ppG.add(ppm);
+    const lp = label(first ? "PP (LEFT VIEW)" : "PP (RIGHT VIEW)", "#047857"); lp.position.set(0, vpH - g + 2, first ? hpDepth - 22 : -hpDepth + 22); ppG.add(lp);
+    ppG.add(viewOn(side, (u, v) => { const y = first ? D - u : u, p = V3(xP, y, H - v); return new THREE.Vector3(0, p.y, p.z + yV); }, 0x047857));
+    // projectors from every corner of the solid to the three planes
+    rays = new THREE.Group(); root.add(rays); const R = [], Rc = { fv: [], tv: [], sv: [] };
+    for (const c of corners()) { const vf = first ? [0, 1, 0] : [0, -1, 0], vt = first ? [0, 0, -1] : [0, 0, 1], vs = [1, 0, 0];
+      if (vis3(S, c, first ? [0, -1, 0] : [0, -1, 0])) Rc.fv.push([c, [c[0], yV, c[2]]]); if (vis3(S, c, first ? [0, 0, 1] : [0, 0, 1])) Rc.tv.push([c, [c[0], c[1], zH]]); if (vis3(S, c, first ? [-1, 0, 0] : [1, 0, 0])) Rc.sv.push([c, [xP, c[1], c[2]]]); }
+    const rl = (arr, col) => { const geo = new THREE.BufferGeometry().setFromPoints(arr.flatMap(([a, b]) => [V3(...a), V3(...b)])); return new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: col })); };
+    rays.add(rl(Rc.fv, 0x2563eb), rl(Rc.tv, 0xd97706), rl(Rc.sv, 0x059669)); rays.visible = false;
+    // observer eyes
+    eyes = new THREE.Group(); root.add(eyes); const eye = (pos, t) => { const s = new THREE.Mesh(new THREE.SphereGeometry(3, 16, 12), new THREE.MeshBasicMaterial({ color: 0x111111 })); s.position.copy(pos); eyes.add(s); const l = label(t, "#111"); l.position.copy(pos).add(new THREE.Vector3(0, 8, 0)); eyes.add(l); };
+    eye(V3(W / 2, -110, H / 2), "EYE: FV"); eye(V3(W / 2, D / 2, H + 110), "EYE: TV"); eye(V3(first ? -110 : W + 110, D / 2, H / 2), first ? "EYE: LV" : "EYE: RV");
+    hpG.rotation.x = 0; ppG.rotation.y = 0;
+    target.set(W / 2 + 20, H / 2 - 10, -D / 2); cam.fov = 40; cam.updateProjectionMatrix(); cam.position.set(W / 2 + 230, H + 170, 260);
+    renderPanel(0);
+  }
+  const renderPanel = (k) => { const n = mode === 1 ? tx.n1 : tx.n3;
+    extras.innerHTML = `<div class="btnrow"><button class="btn${mode === 1 ? " on" : ""}" id="pb1">${tx.a1}</button><button class="btn${mode === 3 ? " on" : ""}" id="pb3">${tx.a3}</button>
+      <button class="btn" id="pbP">${tx.proj}</button><button class="btn" id="pbU">${tx.unf}</button><button class="btn" id="pbF">${tx.fold}</button><button class="btn" id="pbV">${tx.fr}</button><button class="btn" id="pbR">${tx.free}</button></div>
+      <div class="card" style="margin-top:6px;line-height:1.45"><b>${n[0]}</b><br>${n[1]}${k >= 2 ? "<br>" + n[2] : ""}<br><span style="opacity:.8">${n[3]}</span> ${symSVG(mode === 1)}</div>`;
+    $("#pb1").onclick = () => { mode = 1; build(); }; $("#pb3").onclick = () => { mode = 3; build(); };
+    $("#pbP").onclick = () => { solid.visible = true; eyes.visible = true; rays.visible = true; renderPanel(1); try { if (ST.sound !== false) speak(n[1]); } catch (e) {} };
+    $("#pbU").onclick = () => { rays.visible = false; swing(1); renderPanel(2); try { if (ST.sound !== false) speak(n[2]); } catch (e) {} };
+    $("#pbF").onclick = () => { solid.visible = true; eyes.visible = true; swing(0); renderPanel(1); };
+    $("#pbV").onclick = () => { solid.visible = false; eyes.visible = false; rays.visible = false; const c = new THREE.Vector3(W / 2 + 25, mode === 1 ? H / 2 - 30 : H / 2 + 30, -(mode === 1 ? D + g : -g)); target.copy(c); cam.fov = 40; cam.updateProjectionMatrix(); cam.position.set(c.x, c.y, c.z + 420); };
+    $("#pbR").onclick = () => { solid.visible = true; eyes.visible = true; target.set(W / 2 + 20, H / 2 - 10, -D / 2); cam.position.set(W / 2 + 230, H + 170, 260); }; };
+  const swing = (to) => { const a0 = hpG.rotation.x, b0 = ppG.rotation.y, a1 = to * Math.PI / 2, b1 = to * (mode === 1 ? 1 : -1) * Math.PI / 2, t0 = performance.now(); cancelAnimationFrame(anim);
+    const step = (t) => { const u = Math.min(1, (t - t0) / 1800), e = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2; hpG.rotation.x = a0 + (a1 - a0) * e; ppG.rotation.y = b0 + (b1 - b0) * e; if (u < 1) anim = requestAnimationFrame(step); }; anim = requestAnimationFrame(step); };
+  build();
 };
 /* ---------- self-tests ---------- */
 const shiftD = (e, f) => e.setAttribute("d", e.getAttribute("d").replace(/(-?\d*\.?\d+) (-?\d*\.?\d+)/g, (m0, x, y) => f(+x, +y).map((v) => v.toFixed(3)).join(" ")));
