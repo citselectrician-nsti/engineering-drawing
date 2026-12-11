@@ -149,6 +149,7 @@ body.th-dark table.dt tr.on td{background:rgba(96,165,250,.18)}
 .pair svg{width:100%;height:110px}
 #d3box{position:relative;width:100%;aspect-ratio:4/3;background:var(--panel2);border:1px solid var(--line);border-radius:10px;overflow:hidden}
 #d3box canvas{display:block;width:100%!important;height:100%!important}
+body.big3d #d3box{position:fixed;z-index:60;aspect-ratio:auto;box-shadow:0 10px 40px rgba(0,0,0,.25);background:var(--panel)}
 #d3msg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:12px;font-size:.9em;color:var(--muted)}
 #photoWrap{position:relative;width:100%;margin-top:8px}
 #photoWrap canvas{width:100%;border:1px solid var(--line);border-radius:6px;touch-action:none;background:#ddd}
@@ -470,7 +471,7 @@ function dimLinear(p1, p2, n, off, txt, st, ex = {}) {
   const ux0 = p2[0] - p1[0], uy0 = p2[1] - p1[1], Lu = Math.hypot(ux0, uy0), ux = ux0 / Lu, uy = uy0 / Lu;
   const q1 = [p1[0] + n[0] * off, p1[1] + n[1] * off], q2 = [p2[0] + n[0] * off, p2[1] + n[1] * off];
   const id = ex.id || txt;
-  for (const p of [p1, p2]) items.push(I.line(p[0] + n[0] * 1, p[1] + n[1] * 1, p[0] + n[0] * (off + 2.5), p[1] + n[1] * (off + 2.5), "B", sExt, "ext", { dim: id, fp: p }));
+  for (const p of [p1, p2]) items.push(I.line(p[0] + n[0] * 1, p[1] + n[1] * 1, p[0] + n[0] * (off + 2.5), p[1] + n[1] * (off + 2.5), "B", sExt, "ext", Object.assign({ dim: id, fp: p }, ex.tanStart ? { tanStart: 1 } : {})));
   items.push(I.line(q1[0], q1[1], q2[0], q2[1], "B", sDim, "dimline", { dim: id }));
   const ang = Math.atan2(uy, ux) * 180 / Math.PI;
   items.push(I.arrow(q1[0], q1[1], ang + 180, sArr, { dim: id }), I.arrow(q2[0], q2[1], ang, sArr, { dim: id }));
@@ -649,7 +650,7 @@ function itemEl(it) {
   p.setAttribute("data-role", it.role); p.setAttribute("data-s", it.s); p.setAttribute("data-lt", it.lt);
   if (it.view) p.setAttribute("data-view", it.view); if (it.cid) p.setAttribute("data-cid", it.cid);
   const meta = Object.assign({}, it.m);
-  for (const key of ["dim", "fp", "cm", "am", "center", "sample", "side", "clipped", "tag", "scaleNote", "board", "barScale", "barLen", "leader", "leaderText", "closed", "cid", "ctr", "tan", "touch", "axis", "pt", "on", "rad", "dia", "fc", "noAid", "ecc", "locus", "div", "fcg", "nonIso", "obl", "pn", "pj", "tl"]) if (it[key] !== undefined) meta[key] = it[key];
+  for (const key of ["dim", "fp", "cm", "am", "center", "sample", "side", "clipped", "tag", "scaleNote", "board", "barScale", "barLen", "leader", "leaderText", "closed", "cid", "ctr", "tan", "touch", "axis", "pt", "on", "rad", "dia", "fc", "noAid", "ecc", "locus", "div", "fcg", "nonIso", "obl", "pn", "pj", "tl", "tanStart"]) if (it[key] !== undefined) meta[key] = it[key];
   p.setAttribute("data-m", JSON.stringify(meta));
   return p;
 }
@@ -1002,6 +1003,7 @@ const CORE_I18N = {
    "scaleLbl": "Scale",
    "jobScale": "Scale on sheet",
    "examTimer": "Time left",
+   "d3bigTxt": "Big view", "d3small": "Back to panel",
    "ang3note": "3rd ANGLE: top view ABOVE the front view, side view on the side it is seen from; for points/lines read ABOVE↔BELOW and IN FRONT↔BEHIND.",
    "confirmReset": "Clear all progress for Sheet {sheet}?"
   },
@@ -1154,7 +1156,7 @@ const CORE_I18N = {
    "scaleLbl": "Scale",
    "jobScale": "शीट पर scale",
    "examTimer": "बचा समय",
-   "ang3note": "3rd ANGLE: top view front view के ऊपर, side view उसी तरफ़ जिधर से देखा; points/lines में ऊपर↔नीचे और सामने↔पीछे पढ़ें।", "confirmReset": "Sheet {sheet} की सारी प्रगति हटाएँ?"
+   "d3bigTxt": "बड़ा दृश्य", "d3small": "पैनल में वापस", "ang3note": "3rd ANGLE: top view front view के ऊपर, side view उसी तरफ़ जिधर से देखा; points/lines में ऊपर↔नीचे और सामने↔पीछे पढ़ें।", "confirmReset": "Sheet {sheet} की सारी प्रगति हटाएँ?"
   },
   "tools": {
    "board": "ड्रॉइंग बोर्ड और क्लिप",
@@ -1305,7 +1307,7 @@ const CORE_I18N = {
    "scaleLbl": "Scale",
    "jobScale": "ഷീറ്റിലെ scale",
    "examTimer": "ബാക്കി സമയം",
-   "ang3note": "3rd ANGLE: top view front view-ന് മുകളിൽ, side view കാണുന്ന വശത്ത്; points/lines-ൽ മുകളിൽ↔താഴെ, മുന്നിൽ↔പിന്നിൽ എന്ന് വായിക്കുക.", "confirmReset": "Sheet {sheet}-ന്റെ എല്ലാ പുരോഗതിയും മായ്ക്കണോ?"
+   "d3bigTxt": "വലിയ കാഴ്ച", "d3small": "പാനലിലേക്ക് തിരികെ", "ang3note": "3rd ANGLE: top view front view-ന് മുകളിൽ, side view കാണുന്ന വശത്ത്; points/lines-ൽ മുകളിൽ↔താഴെ, മുന്നിൽ↔പിന്നിൽ എന്ന് വായിക്കുക.", "confirmReset": "Sheet {sheet}-ന്റെ എല്ലാ പുരോഗതിയും മായ്ക്കണോ?"
   },
   "tools": {
    "board": "ഡ്രോയിംഗ് ബോർഡ്, ക്ലിപ്പ്",
@@ -1615,12 +1617,17 @@ const V = (() => {
         const mid = [(p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2], len = Math.hypot(tip[0] - mid[0], tip[1] - mid[1]), w = Math.hypot(p1[0] - p2[0], p1[1] - p2[1]);
         if (!(near(len, 3, 0.1) && near(len / w, 3, 0.15) && a.getAttribute("class").includes("fillink"))) bad.push(`${len.toFixed(2)}×${w.toFixed(2)}`); }
       out.push(R("arrow", "Arrowheads filled, closed, 3 mm, length : width = 3 : 1 (IS 11669)", !bad.length, bad.slice(0, 3).join(" ") || `${ar.length} ok`)); }
-    if (want("ext")) { const bad = []; const ex = by("ext"), dl = by("dimline");
+    if (want("ext")) { const bad = []; const ex = by("ext"), dl = by("dimline"), GEO = [];
+      for (const e of all) { if (!["vis", "hole", "projector", "join", "isoarc", "rec", "hid", "plane"].includes(e.getAttribute("data-role"))) continue; try { const T = e.getTotalLength(); for (let u = 0; u <= T; u += 0.05) { const q = e.getPointAtLength(u); GEO.push([q.x, q.y]); } } catch (er) {} }
       for (const e of ex) { const l = lineOf(e), m = meta(e), fp = m.fp; const d1 = Math.hypot(l.x1 - fp[0], l.y1 - fp[1]);
         const dline = dl.find((q) => meta(q).dim === m.dim); if (!dline) { bad.push("no dim line"); continue; } const q = lineOf(dline);
         const ux = q.x2 - q.x1, uy = q.y2 - q.y1, Lq = Math.hypot(ux, uy), nx = -uy / Lq, ny = ux / Lq;
         const over = Math.abs((l.x2 - q.x1) * nx + (l.y2 - q.y1) * ny);
-        if (!near(d1, 1, 0.1)) bad.push(`gap ${d1.toFixed(2)}`); if (over < 2 - 0.05 || over > 3 + 0.05) bad.push(`overrun ${over.toFixed(2)}`); }
+        if (!near(d1, 1, 0.1)) bad.push(`gap ${d1.toFixed(2)}`);
+        { const L0 = Math.hypot(l.x2 - l.x1, l.y2 - l.y1), bx = (l.x1 - l.x2) / L0, by_ = (l.y1 - l.y2) / L0; let hit = null; // independent: walk back from the start of the extension line to the real outline
+          for (const g of GEO) { const t = (g[0] - l.x1) * bx + (g[1] - l.y1) * by_, dp = Math.abs((g[0] - l.x1) * by_ - (g[1] - l.y1) * bx); if (t > -0.05 && t < 3 && dp < 0.05 && (hit === null || t < hit)) hit = t; }
+          if (!m.tanStart && hit !== null && !near(hit, 1, 0.12)) bad.push(`gap to outline ${hit.toFixed(2)}`); }
+        if (over < 2 - 0.05 || over > 3 + 0.05) bad.push(`overrun ${over.toFixed(2)}`); }
       out.push(R("ext", "Extension lines: 1 mm gap from object, 2–3 mm beyond dimension line", !bad.length, bad.slice(0, 3).join(" ") || `${ex.length} ok`)); }
     if (want("dtext")) { const bad = []; const dt = by("dtext"), dl = by("dimline");
       for (const t of dt) { const m = meta(t); if (m.h !== 3.5) bad.push("h " + m.h); if (/mm/i.test(m.str)) bad.push("'mm' written");
@@ -2314,11 +2321,14 @@ function loadThree() {
   return Promise.race([add("https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js").then(() => add("https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js")),
     new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 12000))]);
 }
+function placeBig() { const b = $("#d3box"), w = $("#sheetWrap"); if (!b || !w || !document.body.classList.contains("big3d")) return; const r = w.getBoundingClientRect(); Object.assign(b.style, { left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px" }); }
+function setBig(on) { document.body.classList.toggle("big3d", !!on); const b = $("#d3box"), bt = $("#d3big"); if (b && !on) b.removeAttribute("style"); if (bt) bt.textContent = on ? "✕ " + (U().d3small || "Back to panel") : "⛶ " + (U().d3bigTxt || "Big view"); placeBig(); }
+window.addEventListener("resize", placeBig); document.addEventListener("keydown", (e) => { if (e.key === "Escape" && document.body.classList.contains("big3d")) setBig(false); });
 function pane3D(el) {
-  const u = U(); el.innerHTML = `<div id="d3box"><div id="d3msg"><button class="btn pri" id="d3go">${u.d3show}</button></div></div><p style="font-size:.85em">${u.d3note}</p><div id="d3extra"></div>`;
+  const u = U(); el.innerHTML = `${window.innerWidth >= 1024 ? `<div class="btnrow"><button class="btn" id="d3big">⛶ ${u.d3bigTxt || "Big view"}</button></div>` : ""}<div id="d3box"><div id="d3msg"><button class="btn pri" id="d3go">${u.d3show}</button></div></div><p style="font-size:.85em">${u.d3note}</p><div id="d3extra"></div>`;
   if (T3) { T3.dispose(); T3 = null; }
   const go = () => { $("#d3msg").textContent = u.d3loading; loadThree().then(() => { try { build3D(); } catch (e) { console.warn(e); $("#d3msg").textContent = u.d3fail; } }).catch(() => { $("#d3msg").textContent = u.d3fail; }); };
-  $("#d3go").onclick = go; if (window.innerWidth >= 1024 || T3 === false) go();
+  $("#d3go").onclick = go; if ($("#d3big")) $("#d3big").onclick = () => setBig(!document.body.classList.contains("big3d")); setBig(false); if (window.innerWidth >= 1024 || T3 === false) go();
 }
 function build3D() {
   const box = $("#d3box"); $("#d3msg").remove();
@@ -2330,13 +2340,12 @@ function build3D() {
     const pos = []; $$("path", s).forEach((p) => { let len = 0; try { len = p.getTotalLength(); } catch (e) {} let prev = null; for (let t = 0; t <= len; t += 1) { const q = p.getPointAtLength(t); if (prev && Math.hypot(q.x - prev.x, q.y - prev.y) < 1.6) pos.push(ox + prev.x, 0.6, oz + prev.y, ox + q.x, 0.6, oz + q.y); prev = q; } });
     s.remove(); const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); return new THREE.LineSegments(g, edgeMat); };
   const paper = (ox, oz) => { const m = new THREE.Mesh(new THREE.BoxGeometry(L.W, 0.5, L.H), new THREE.MeshStandardMaterial({ color: 0xffffff })); m.position.set(ox + L.W / 2, 0.25, oz + L.H / 2); return m; };
-  const target = new THREE.Vector3(0, 0, 0);
+  const target = ctl.target;
   SHEET.scene3D(job, { THREE, scene, cam, target, edgeMat, sheetLines, paper, L, CUR, extras: $("#d3extra"), ST });
-  ctl.target.copy(target);
   const resize = () => { const w = box.clientWidth, h = box.clientHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }; resize();
   let raf = 0; const loop = () => { raf = requestAnimationFrame(loop); ctl.update(); renderer.render(scene, cam); }; loop();
-  window.addEventListener("resize", resize);
-  T3 = { dispose: () => { cancelAnimationFrame(raf); window.removeEventListener("resize", resize); renderer.dispose(); } };
+  window.addEventListener("resize", resize); const ro = new ResizeObserver(resize); ro.observe(box);
+  T3 = { dispose: () => { cancelAnimationFrame(raf); window.removeEventListener("resize", resize); ro.disconnect(); renderer.dispose(); setBig(false); } };
 }
 
 /* ---------------- validator modal ---------------- */
