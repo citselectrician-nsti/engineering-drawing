@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CITS Electrician – Engineering Drawing | NSTI Calicut</title>
-<meta name="description" content="Interactive step-by-step engineering drawing sheets for CITS Electrician trainees – BIS SP 46, first angle, English / हिंदी / മലയാളം.">
+<meta name="description" content="Interactive step-by-step engineering drawing sheets for CITS Electrician trainees – BIS SP 46, 1st and 3rd angle, English / हिंदी / മലയാളം.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700&family=Noto+Sans+Devanagari:wght@400;600;700&family=Noto+Sans+Malayalam:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -49,7 +49,7 @@ footer{text-align:center;color:var(--mut);font-size:.8em;padding:0 0 24px}
   <div class="grid" id="grid"></div>
   <p class="note" id="note"></p>
 </main>
-<footer>NSTI Calicut · CITS Electrician · Engineering Drawing (30 hrs) · BIS SP 46 / IS 10714 / IS 15021</footer>
+<footer>NSTI Calicut · CITS Electrician · Engineering Drawing (30 hrs) · BIS SP 46 / IS 10714 / IS 15021 · 1st angle (BIS) and 3rd angle</footer>
 <script>
 /* ---- Sheet list: status "ready" = linked. A "soon" sheet is linked automatically as soon as its file is uploaded. ---- */
 const SHEETS = [
@@ -71,9 +71,9 @@ const SHEETS = [
   ["15", 2, "soon", ["Blueprint Reading", "Reading a complete drawing, exam-style practice"], ["Blueprint Reading", "पूरी drawing पढ़ना, exam अभ्यास"], ["Blueprint Reading", "മുഴുവൻ drawing വായന, പരീക്ഷാ പരിശീലനം"]]
 ];
 const UI = {
-  en: { h1: "Engineering Drawing – CITS Electrician", sub: "NSTI Calicut · Learn to draw step by step · BIS SP 46, first angle", sheet: "SHEET", hrs: "hrs", ready: "Open", soon: "Coming soon", prog: "Completed: {d} / {n} sheets", note: "Each sheet works on phone and computer. Your progress is saved in this browser. Use Chrome or Edge; for Malayalam / Hindi narration install the voice in your phone's text-to-speech settings." },
-  hi: { h1: "Engineering Drawing – CITS Electrician", sub: "NSTI Calicut · कदम-दर-कदम ड्रॉइंग सीखें · BIS SP 46, first angle", sheet: "SHEET", hrs: "घंटे", ready: "खोलें", soon: "जल्द आ रहा है", prog: "पूरा: {d} / {n} sheets", note: "हर sheet फ़ोन और कंप्यूटर पर चलती है। आपकी प्रगति इसी browser में सेव रहती है। Chrome या Edge इस्तेमाल करें; हिंदी आवाज़ के लिए फ़ोन की text-to-speech settings में voice install करें।" },
-  ml: { h1: "Engineering Drawing – CITS Electrician", sub: "NSTI Calicut · ഘട്ടം ഘട്ടമായി വരയ്ക്കാൻ പഠിക്കാം · BIS SP 46, first angle", sheet: "SHEET", hrs: "മണിക്കൂർ", ready: "തുറക്കുക", soon: "ഉടൻ വരുന്നു", prog: "പൂർത്തിയായത്: {d} / {n} sheets", note: "ഓരോ sheet-ഉം ഫോണിലും കമ്പ്യൂട്ടറിലും പ്രവർത്തിക്കും. നിങ്ങളുടെ പുരോഗതി ഈ browser-ൽ സേവ് ആകും. Chrome അല്ലെങ്കിൽ Edge ഉപയോഗിക്കുക; മലയാളം ശബ്ദത്തിന് ഫോണിലെ text-to-speech settings-ൽ voice install ചെയ്യുക." }
+  en: { h1: "Engineering Drawing – CITS Electrician", sub: "NSTI Calicut · Learn to draw step by step · BIS SP 46 · 1st & 3rd angle", sheet: "SHEET", hrs: "hrs", ready: "Open", soon: "Coming soon", prog: "Completed: {d} / {n} sheets", note: "Each sheet works on phone and computer. Your progress is saved in this browser. Use Chrome or Edge; for Malayalam / Hindi narration install the voice in your phone's text-to-speech settings." },
+  hi: { h1: "Engineering Drawing – CITS Electrician", sub: "NSTI Calicut · कदम-दर-कदम ड्रॉइंग सीखें · BIS SP 46 · 1st & 3rd angle", sheet: "SHEET", hrs: "घंटे", ready: "खोलें", soon: "जल्द आ रहा है", prog: "पूरा: {d} / {n} sheets", note: "हर sheet फ़ोन और कंप्यूटर पर चलती है। आपकी प्रगति इसी browser में सेव रहती है। Chrome या Edge इस्तेमाल करें; हिंदी आवाज़ के लिए फ़ोन की text-to-speech settings में voice install करें।" },
+  ml: { h1: "Engineering Drawing – CITS Electrician", sub: "NSTI Calicut · ഘട്ടം ഘട്ടമായി വരയ്ക്കാൻ പഠിക്കാം · BIS SP 46 · 1st & 3rd angle", sheet: "SHEET", hrs: "മണിക്കൂർ", ready: "തുറക്കുക", soon: "ഉടൻ വരുന്നു", prog: "പൂർത്തിയായത്: {d} / {n} sheets", note: "ഓരോ sheet-ഉം ഫോണിലും കമ്പ്യൂട്ടറിലും പ്രവർത്തിക്കും. നിങ്ങളുടെ പുരോഗതി ഈ browser-ൽ സേവ് ആകും. Chrome അല്ലെങ്കിൽ Edge ഉപയോഗിക്കുക; മലയാളം ശബ്ദത്തിന് ഫോണിലെ text-to-speech settings-ൽ voice install ചെയ്യുക." }
 };
 let lang = "en"; try { lang = localStorage.getItem("cits_index_lang") || (navigator.language || "").slice(0, 2); } catch (e) {}
 if (!UI[lang]) lang = "en";
