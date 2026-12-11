@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CITS Electrician – Engineering Drawing | NSTI Calicut</title>
+<meta name="description" content="Interactive step-by-step engineering drawing sheets for CITS Electrician trainees – BIS SP 46, first angle, English / हिंदी / മലയാളം.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700&family=Noto+Sans+Devanagari:wght@400;600;700&family=Noto+Sans+Malayalam:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4f6f9;--card:#fff;--ink:#0f172a;--mut:#64748b;--line:#e2e8f0;--acc:#0b5cad;--ok:#15803d;--soon:#a16207}
+@media (prefers-color-scheme:dark){:root{--bg:#0b1220;--card:#111a2e;--ink:#e5e7eb;--mut:#94a3b8;--line:#1f2a44;--acc:#60a5fa;--ok:#4ade80;--soon:#fbbf24}}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Noto Sans","Noto Sans Devanagari","Noto Sans Malayalam",system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:var(--acc);color:#fff;padding:18px 16px 14px}
+header .in,main{max-width:1100px;margin:0 auto}
+header h1{margin:0;font-size:1.35em}
+header p{margin:4px 0 0;opacity:.9;font-size:.92em}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.seg{display:flex;background:rgba(255,255,255,.15);border-radius:10px;overflow:hidden}
+.seg button{border:0;background:none;color:#fff;font:inherit;padding:7px 14px;cursor:pointer}
+.seg button.on{background:#fff;color:var(--acc);font-weight:700}
+.prog{margin-left:auto;font-size:.9em;background:rgba(255,255,255,.15);padding:6px 12px;border-radius:10px}
+main{padding:14px 12px 40px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:6px;text-decoration:none;color:inherit;position:relative;transition:transform .12s,box-shadow .12s}
+a.card:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgba(0,0,0,.08)}
+.no{font-weight:700;color:var(--acc);font-size:.85em}
+.t{font-weight:700;font-size:1.05em;line-height:1.3}
+.d{color:var(--mut);font-size:.88em;line-height:1.4}
+.meta{display:flex;justify-content:space-between;align-items:center;margin-top:auto;padding-top:6px;font-size:.82em;color:var(--mut)}
+.st{font-weight:700;border-radius:999px;padding:2px 10px;font-size:.8em}
+.ready .st{color:var(--ok);border:1px solid var(--ok)}
+.soon{opacity:.6}.soon .st{color:var(--soon);border:1px solid var(--soon)}
+.done{position:absolute;top:10px;right:12px;color:var(--ok);font-weight:700}
+.note{margin:18px 0 0;color:var(--mut);font-size:.85em;line-height:1.5}
+footer{text-align:center;color:var(--mut);font-size:.8em;padding:0 0 24px}
+</style>
+</head>
+<body>
+<header><div class="in">
+  <h1 id="h1"></h1><p id="sub"></p>
+  <div class="bar">
+    <div class="seg" id="lang"><button data-l="en">EN</button><button data-l="hi">हिंदी</button><button data-l="ml">മലയാളം</button></div>
+    <span class="prog" id="prog"></span>
+  </div>
+</div></header>
+<main>
+  <div class="grid" id="grid"></div>
+  <p class="note" id="note"></p>
+</main>
+<footer>NSTI Calicut · CITS Electrician · Engineering Drawing (30 hrs) · BIS SP 46 / IS 10714 / IS 15021</footer>
+<script>
+/* ---- Sheet list: status "ready" = linked. A "soon" sheet is linked automatically as soon as its file is uploaded. ---- */
+const SHEETS = [
+  ["00", 2, "ready", ["Drawing Basics", "Sheet layout, title block, lines, lettering, dimensioning, scales"], ["ड्रॉइंग की मूल बातें", "Sheet layout, title block, लाइनें, lettering, dimensioning, scales"], ["ഡ്രോയിംഗ് അടിസ്ഥാനങ്ങൾ", "Sheet layout, title block, വരകൾ, lettering, dimensioning, scales"]],
+  ["01", 2, "ready", ["Circles, Tangents & Ellipse", "Tangents, belt drives, loop, ellipse constructions"], ["Circles, Tangents और Ellipse", "Tangents, belt drive, loop, ellipse बनाना"], ["Circles, Tangents, Ellipse", "Tangents, belt drive, loop, ellipse നിർമ്മാണം"]],
+  ["02", 2, "ready", ["Parabola & Hyperbola", "Rectangle, tangent and eccentricity methods; rectangular hyperbola"], ["Parabola और Hyperbola", "Rectangle, tangent, eccentricity method; rectangular hyperbola"], ["Parabola, Hyperbola", "Rectangle, tangent, eccentricity methods; rectangular hyperbola"]],
+  ["03", 2, "ready", ["Involute, Cycloid & Spiral", "Involute, cycloid, epi- and hypocycloid, Archimedean spiral"], ["Involute, Cycloid और Spiral", "Involute, cycloid, epi/hypo cycloid, spiral"], ["Involute, Cycloid, Spiral", "Involute, cycloid, epi/hypo cycloid, spiral"]],
+  ["04", 2, "ready", ["Isometric & Oblique Sketching", "Box method, iso circles, cavalier & cabinet, iso scale"], ["Isometric और Oblique sketching", "Box method, iso circles, cavalier-cabinet, iso scale"], ["Isometric, Oblique sketching", "Box method, iso circles, cavalier-cabinet, iso scale"]],
+  ["05", 2, "ready", ["Projection: Planes & Points", "Quadrants, points in all quadrants, side view"], ["Projection: Planes और Points", "Quadrants, सभी quadrants में points, side view"], ["Projection: Planes, Points", "Quadrants, എല്ലാ quadrants-ലും points, side view"]],
+  ["06", 2, "ready", ["Projection of Lines & Planes", "True length, θ and φ, rotating method, laminae"], ["Lines और Planes का Projection", "True length, θ-φ, rotating method, laminae"], ["Lines, Planes – Projection", "True length, θ-φ, rotating method, laminae"]],
+  ["07", 2, "ready", ["Orthographic Projection", "Three views, hidden details, missing views, bracket"], ["Orthographic Projection", "तीन views, hidden details, missing views, bracket"], ["Orthographic Projection", "മൂന്ന് views, hidden details, missing views, bracket"]],
+  ["08", 2, "soon", ["Sectional Views", "Full and half sections, hatching (IS 10714)"], ["Sectional Views", "Full और half section, hatching (IS 10714)"], ["Sectional Views", "Full, half section, hatching (IS 10714)"]],
+  ["09", 2, "soon", ["Isometric from Orthographic", "Pictorials from views, working drawings"], ["Orthographic से Isometric", "Views से pictorial, working drawings"], ["Orthographic-ൽ നിന്ന് Isometric", "Views-ൽ നിന്ന് pictorial, working drawings"]],
+  ["10", 2, "soon", ["Screw Threads & Fasteners", "Thread conventions, bolts, nuts, washers"], ["Screw threads और Fasteners", "Thread conventions, bolts, nuts, washers"], ["Screw threads, Fasteners", "Thread conventions, bolts, nuts, washers"]],
+  ["11", 2, "soon", ["Rivets & Keys", "Riveted joints, keys and keyways"], ["Rivets और Keys", "Riveted joints, keys और keyways"], ["Rivets, Keys", "Riveted joints, keys, keyways"]],
+  ["12", 2, "soon", ["Electrical Symbols", "IS 9609 / SP 46 electrical and electronic symbols"], ["Electrical Symbols", "IS 9609 / SP 46 electrical-electronic symbols"], ["Electrical Symbols", "IS 9609 / SP 46 electrical-electronic symbols"]],
+  ["13", 2, "soon", ["Wiring & Layout Diagrams", "Installation layouts, transformer parts (IS 11669)"], ["Wiring और Layout Diagrams", "Installation layout, transformer के भाग (IS 11669)"], ["Wiring, Layout Diagrams", "Installation layout, transformer ഭാഗങ്ങൾ (IS 11669)"]],
+  ["14", 2, "soon", ["Circuit & Block Diagrams", "Control circuits, semi-automatic washing machine"], ["Circuit और Block Diagrams", "Control circuits, semi-automatic washing machine"], ["Circuit, Block Diagrams", "Control circuits, semi-automatic washing machine"]],
+  ["15", 2, "soon", ["Blueprint Reading", "Reading a complete drawing, exam-style practice"], ["Blueprint Reading", "पूरी drawing पढ़ना, exam अभ्यास"], ["Blueprint Reading", "മുഴുവൻ drawing വായന, പരീക്ഷാ പരിശീലനം"]]
+];
+const UI = {
+  en: { h1: "Engineering Drawing – CITS Electrician", sub: "NSTI Calicut · Learn to draw step by step · BIS SP 46, first angle", sheet: "SHEET", hrs: "hrs", ready: "Open", soon: "Coming soon", prog: "Completed: {d} / {n} sheets", note: "Each sheet works on phone and computer. Your progress is saved in this browser. Use Chrome or Edge; for Malayalam / Hindi narration install the voice in your phone's text-to-speech settings." },
+  hi: { h1: "Engineering Drawing – CITS Electrician", sub: "NSTI Calicut · कदम-दर-कदम ड्रॉइंग सीखें · BIS SP 46, first angle", sheet: "SHEET", hrs: "घंटे", ready: "खोलें", soon: "जल्द आ रहा है", prog: "पूरा: {d} / {n} sheets", note: "हर sheet फ़ोन और कंप्यूटर पर चलती है। आपकी प्रगति इसी browser में सेव रहती है। Chrome या Edge इस्तेमाल करें; हिंदी आवाज़ के लिए फ़ोन की text-to-speech settings में voice install करें।" },
+  ml: { h1: "Engineering Drawing – CITS Electrician", sub: "NSTI Calicut · ഘട്ടം ഘട്ടമായി വരയ്ക്കാൻ പഠിക്കാം · BIS SP 46, first angle", sheet: "SHEET", hrs: "മണിക്കൂർ", ready: "തുറക്കുക", soon: "ഉടൻ വരുന്നു", prog: "പൂർത്തിയായത്: {d} / {n} sheets", note: "ഓരോ sheet-ഉം ഫോണിലും കമ്പ്യൂട്ടറിലും പ്രവർത്തിക്കും. നിങ്ങളുടെ പുരോഗതി ഈ browser-ൽ സേവ് ആകും. Chrome അല്ലെങ്കിൽ Edge ഉപയോഗിക്കുക; മലയാളം ശബ്ദത്തിന് ഫോണിലെ text-to-speech settings-ൽ voice install ചെയ്യുക." }
+};
+let lang = "en"; try { lang = localStorage.getItem("cits_index_lang") || (navigator.language || "").slice(0, 2); } catch (e) {}
+if (!UI[lang]) lang = "en";
+let done = {}; try { done = JSON.parse(localStorage.getItem("cits_ed_done") || "{}"); } catch (e) {}
+const isDone = (no) => Object.keys(done).some((k) => k.endsWith(" " + no) && done[k]);
+function render() {
+  const u = UI[lang], li = { en: 3, hi: 4, ml: 5 }[lang];
+  document.documentElement.lang = lang; document.getElementById("h1").textContent = u.h1; document.getElementById("sub").textContent = u.sub; document.getElementById("note").textContent = u.note;
+  document.querySelectorAll("#lang button").forEach((b) => b.classList.toggle("on", b.dataset.l === lang));
+  const ready = SHEETS.filter((s) => s[2] === "ready");
+  document.getElementById("prog").textContent = u.prog.replace("{d}", SHEETS.filter((s) => isDone(s[0])).length).replace("{n}", SHEETS.length);
+  document.getElementById("grid").innerHTML = SHEETS.map((s) => { const [no, hrs, st] = s, [t, d] = s[li], ok = st === "ready", tag = ok ? "a" : "div";
+    return `<${tag} class="card ${ok ? "ready" : "soon"}" ${ok ? `href="sheet${no}.html"` : ""}>${isDone(no) ? '<span class="done">✓</span>' : ""}
+      <span class="no">${u.sheet} ${no}</span><span class="t">${t}</span><span class="d">${d}</span>
+      <span class="meta"><span>${hrs} ${u.hrs}</span><span class="st">${ok ? u.ready + " →" : u.soon}</span></span></${tag}>`; }).join("");
+}
+document.querySelectorAll("#lang button").forEach((b) => b.onclick = () => { lang = b.dataset.l; try { localStorage.setItem("cits_index_lang", lang); } catch (e) {} render(); });
+render();
+/* auto-detect: if a "coming soon" sheet file has been uploaded, show it as ready (works on GitHub Pages) */
+if (location.protocol.startsWith("http")) SHEETS.filter((s) => s[2] === "soon").forEach((s) =>
+  fetch(`sheet${s[0]}.html`, { method: "HEAD", cache: "no-store" }).then((r) => { if (r.ok) { s[2] = "ready"; render(); } }).catch(() => {}));
+</script>
+</body>
+</html>

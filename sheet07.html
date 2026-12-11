@@ -1,0 +1,2208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CITS ED</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700&family=Noto+Sans+Devanagari:wght@400;600;700&family=Noto+Sans+Malayalam:wght@400;600;700&display=swap">
+<style>
+/* ================= THEME TOKENS ================= */
+:root{
+  --page:#F4F4F0; --panel:#FFFFFF; --panel2:#F8FAFC; --text:#111827; --muted:#475569; --line:#D6D9DE;
+  --accent:#0B5CAD; --accent-ink:#FFFFFF; --ok:#15803D; --bad:#B91C1C; --warn:#A16207;
+  --sheet:#FFFFFF; --ink:#000000; --con:rgba(0,0,0,.42); --hl:#DC2626; --ovl:#E11D48;
+  --k:1; --minw:0.35px; --fs:1;
+  --font:"Noto Sans","Noto Sans Devanagari","Noto Sans Malayalam",system-ui,sans-serif;
+}
+body.th-projector{ --page:#FFFFFF; --panel:#FFFFFF; --panel2:#FFFFFF; --text:#000; --muted:#000; --line:#000;
+  --accent:#000; --accent-ink:#FFF; --sheet:#FFFFFF; --ink:#000; --con:rgba(0,0,0,.6); --k:1.5; }
+body.th-dark{ --page:#0F172A; --panel:#172033; --panel2:#1E293B; --text:#F1F5F9; --muted:#CBD5E1; --line:#334155;
+  --accent:#60A5FA; --accent-ink:#0F172A; --sheet:#111827; --ink:#F1F5F9; --con:rgba(241,245,249,.45); --hl:#F87171; }
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--page);color:var(--text);font-family:var(--font);font-size:calc(16px * var(--fs));-webkit-text-size-adjust:100%}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+.hidden{display:none!important}
+
+/* ================= TOP BAR ================= */
+#top{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:6px;padding:6px 8px;background:var(--panel);border-bottom:1px solid var(--line)}
+#top .home{min-width:44px;height:44px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);display:grid;place-items:center;text-decoration:none;color:var(--text);font-size:20px}
+#top .ttl{flex:1;min-width:0;line-height:1.15}
+#top .ttl b{display:block;font-size:.8em;color:var(--accent);letter-spacing:.04em}
+#top .ttl span{display:block;font-size:.92em;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{min-width:40px;height:44px;border:0;background:var(--panel2);padding:0 8px;font-size:.9em}
+.seg button.on{background:var(--accent);color:var(--accent-ink);font-weight:700}
+.menuBtn{min-width:44px;height:44px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);font-size:20px}
+#menu{position:absolute;right:8px;top:56px;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:8px;width:250px;z-index:40}
+#menu h4{margin:6px 6px 4px;font-size:.8em;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+#menu .row{display:flex;gap:6px;margin:4px}
+#menu .row button,#menu .item{flex:1;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--panel2)}
+#menu .row button.on{background:var(--accent);color:var(--accent-ink)}
+#menu .item{display:block;width:calc(100% - 8px);margin:4px;text-align:left;padding:0 10px}
+
+/* ================= MAIN LAYOUT ================= */
+#app{display:flex;flex-direction:column}
+#stage{order:1;display:flex;flex-direction:column;background:var(--page)}
+#side{order:2;background:var(--panel);border-top:1px solid var(--line)}
+@media (min-width:1024px){
+  #app{flex-direction:row;height:calc(100vh - 57px)}
+  #side{order:0;width:340px;flex:0 0 340px;border-top:0;border-right:1px solid var(--line);overflow:auto}
+  #stage{flex:1;min-width:0;height:100%}
+  #sheetWrap{flex:1;min-height:0;overflow:hidden}
+  #caption{flex:0 0 auto}
+}
+
+/* ================= SHEET ================= */
+.sheetBar{display:flex;align-items:center;gap:6px;padding:6px 8px;flex-wrap:wrap}
+.sheetBar .grp{display:flex;gap:4px}
+.tb{min-width:44px;height:40px;border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:0 10px;font-size:.9em}
+.tb.on{background:var(--accent);color:var(--accent-ink)}
+.scaleTag{margin-left:auto;font-size:.8em;color:var(--muted)}
+#sheetWrap{position:relative;padding:0 8px 8px;display:flex;align-items:center;justify-content:center}
+#sheetBox{position:relative;width:100%;aspect-ratio:420/297;max-height:100%;background:var(--sheet);box-shadow:0 2px 10px rgba(0,0,0,.15);border-radius:2px;overflow:hidden}
+@media (min-width:1024px){ #sheetBox{width:auto;height:100%;max-width:100%} }
+body.paper-A4 #sheetBox{aspect-ratio:297/210}
+#sheet{display:block;width:100%;height:100%;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+#sheet.zoomed{touch-action:none;cursor:grab}
+#sheet .ink{stroke:var(--ink);fill:none;stroke-linecap:butt;stroke-linejoin:round}
+#sheet .fillink{fill:var(--ink);stroke:none}
+#sheet .lt-A{stroke-width:calc(2 * max(0.35px * var(--k), var(--minw)))}
+#sheet .lt-B,#sheet .lt-F,#sheet .lt-G,#sheet .lt-K,#sheet .lt-H{stroke-width:max(calc(0.35px * var(--k)), var(--minw))}
+#sheet .lt-C{stroke:var(--con);stroke-width:max(calc(0.25px * var(--k)), calc(var(--minw) * .8))}
+#sheet .tx{stroke-linecap:round;stroke-linejoin:round;stroke-width:max(calc(var(--h) * 0.1px * var(--k)), var(--minw))}
+#sheet .new{stroke:var(--hl)!important}
+#sheet .fillink.new{fill:var(--hl)!important}
+#sheet .paper{fill:var(--sheet)}
+#sheet .flash{animation:flash .5s linear 6}
+@keyframes flash{50%{stroke:#F59E0B;fill:#F59E0B;stroke-width:2px}}
+#tool{position:absolute;pointer-events:none;width:30px;height:30px;margin:-28px 0 0 -2px;display:none;filter:drop-shadow(0 1px 2px rgba(0,0,0,.35))}
+.cpt{position:absolute;pointer-events:none;display:none;transform:translate(-50%,-50%)}
+
+/* caption (sticky on mobile) */
+#caption{position:sticky;bottom:0;z-index:20;background:var(--panel);border-top:2px solid var(--accent);padding:8px;display:flex;flex-direction:column;gap:6px}
+@media (max-width:1023px){ #caption{top:57px;bottom:auto;border-top:0;border-bottom:2px solid var(--accent)} #stage{position:relative} }
+#caption .l1{display:flex;align-items:center;gap:8px}
+#stepBadge{font-weight:700;color:var(--accent);white-space:nowrap;font-size:.9em}
+#capTitle{font-weight:700;flex:1;min-width:0}
+#capText{font-size:.95em;line-height:1.4}
+#capWhy{font-size:.88em;color:var(--muted)}
+.ctrls{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.cbtn{min-width:48px;height:44px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);font-weight:600;padding:0 12px}
+.cbtn.pri{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.cbtn[disabled]{opacity:.4}
+.cue{display:flex;align-items:center;gap:8px;font-size:.88em;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:4px 8px}
+.cue svg{width:34px;height:34px;flex:0 0 34px}
+.pg{display:inline-block;font-weight:700;border:1.5px solid var(--text);border-radius:6px;padding:0 6px;font-size:.85em}
+#ttsWarn{font-size:.85em;color:var(--warn);background:rgba(161,98,7,.08);border:1px solid rgba(161,98,7,.3);border-radius:8px;padding:4px 8px}
+
+/* draw-along overlay */
+#along{position:absolute;top:8px;right:16px;width:min(380px,calc(100% - 32px));background:var(--panel);border:2px solid var(--accent);border-radius:12px;padding:10px;box-shadow:0 8px 24px rgba(0,0,0,.25);z-index:15;display:flex;flex-direction:column;gap:8px}
+#along .msg{font-weight:700}
+#along .chk{font-size:.95em}
+#along .btns{display:flex;gap:8px;flex-wrap:wrap}
+
+/* ================= SIDE PANEL ================= */
+.jobs{display:flex;gap:6px;overflow-x:auto;padding:8px;border-bottom:1px solid var(--line)}
+.jobs button{flex:0 0 auto;min-height:44px;border:1px solid var(--line);border-radius:22px;background:var(--panel2);padding:0 14px;font-size:.9em}
+.jobs button.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:700}
+.tabs{display:flex;overflow-x:auto;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--panel);z-index:5}
+.tabs button{flex:1 0 auto;min-height:44px;border:0;border-bottom:3px solid transparent;background:none;padding:0 12px;font-size:.9em;color:var(--muted)}
+.tabs button.on{border-bottom-color:var(--accent);color:var(--text);font-weight:700}
+.pane{padding:10px 12px 24px;line-height:1.45}
+.pane h3{margin:8px 0;font-size:1.05em}
+.pane p{margin:6px 0}
+.card{border:1px solid var(--line);border-radius:12px;padding:10px;margin:10px 0;background:var(--panel2)}
+.lvl{display:flex;gap:6px}
+.lvl button{flex:1;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--panel);font-size:.85em;line-height:1.1}
+.lvl button.on{background:var(--accent);color:var(--accent-ink);font-weight:700}
+.lvl button[disabled]{opacity:.45}
+.switch{display:flex;align-items:center;gap:10px;min-height:44px}
+.switch input{width:22px;height:22px}
+.steplist{list-style:none;margin:6px 0;padding:0}
+.steplist li button{width:100%;text-align:left;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--panel);margin:3px 0;padding:6px 10px;font-size:.9em}
+.steplist li button.on{border-color:var(--accent);box-shadow:inset 4px 0 0 var(--accent);font-weight:700}
+.steplist li button.done{color:var(--muted)}
+table.dt{width:100%;border-collapse:collapse;font-size:.82em}
+table.dt th,table.dt td{border:1px solid var(--line);padding:5px;vertical-align:top;text-align:left}
+table.dt th{background:var(--panel2)}
+table.dt tr.on td{background:rgba(11,92,173,.12);font-weight:600}
+body.th-dark table.dt tr.on td{background:rgba(96,165,250,.18)}
+.slider{display:flex;flex-direction:column;gap:2px;margin:8px 0}
+.slider input{width:100%;height:32px}
+.timer{font-size:1.4em;font-weight:700;font-variant-numeric:tabular-nums}
+.thumb{width:100%;aspect-ratio:420/297;background:#fff;border:1px solid var(--line);border-radius:6px}
+.big{font-size:1.05em}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.btn{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:0 14px;font-weight:600}
+.btn.pri{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.q{border:1px solid var(--line);border-radius:12px;padding:10px;margin:10px 0;background:var(--panel)}
+.q .fig{width:100%;max-height:170px;background:#fff;border-radius:6px;border:1px solid var(--line)}
+.q .opt{display:block;width:100%;text-align:left;min-height:44px;margin:5px 0;border:1px solid var(--line);border-radius:8px;background:var(--panel2);padding:6px 10px}
+.q .opt.right{background:rgba(21,128,61,.15);border-color:var(--ok);font-weight:700}
+.q .opt.wrong{background:rgba(185,28,28,.12);border-color:var(--bad)}
+.q .why{font-size:.9em;margin-top:6px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.pair figure{margin:0;border:2px solid var(--line);border-radius:8px;background:#fff;color:#000;padding:4px;text-align:center;font-size:.8em;font-weight:700}
+.pair figure.w{border-color:var(--bad)} .pair figure.r{border-color:var(--ok)}
+.pair svg{width:100%;height:110px}
+#d3box{position:relative;width:100%;aspect-ratio:4/3;background:var(--panel2);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+#d3box canvas{display:block;width:100%!important;height:100%!important}
+#d3msg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:12px;font-size:.9em;color:var(--muted)}
+#photoWrap{position:relative;width:100%;margin-top:8px}
+#photoWrap canvas{width:100%;border:1px solid var(--line);border-radius:6px;touch-action:none;background:#ddd}
+#photoWrap svg{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
+.ok{color:var(--ok);font-weight:700}.bad{color:var(--bad);font-weight:700}
+
+/* mini figures (quiz, teach, thumbnails, overlay) */
+.mini{background:#fff;display:block;width:100%}
+.mini .ink{stroke:#000;fill:none;stroke-linecap:butt}.mini .tx{stroke-linecap:round;stroke-linejoin:round}
+.mini .fillink{fill:#000}.mini .paper{fill:#fff}.mini .lt-C{stroke:#8a8a8a}
+.q .figbox svg{max-height:170px;border:1px solid var(--line);border-radius:6px}
+#photoWrap canvas+svg{opacity:.7}
+@media (max-width:1023px){
+  #caption{position:fixed;left:0;right:0;bottom:0;top:auto;border-top:2px solid var(--accent);border-bottom:0;box-shadow:0 -4px 14px rgba(0,0,0,.18);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+  #capWhy,#caption .cue{display:none}
+  #capText{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}
+  #capText.open{display:block}
+  #caption{font-size:.88em;gap:4px}
+  #capTitle{font-size:1em}
+  #caption .btn{min-height:38px;padding:0 10px}
+  #ttsWarn{font-size:.78em;padding:3px 6px}
+  body{padding-bottom:var(--capH,170px)}
+  #along{position:fixed;left:8px;right:8px;top:auto;width:auto;bottom:calc(var(--capH,170px) + 8px)}
+  #top .ttl b{display:none}
+  #top .seg button{min-width:38px;padding:0 6px}
+}
+/* ================= VALIDATOR MODAL ================= */
+#valModal{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:60;display:flex;align-items:center;justify-content:center;padding:10px}
+#valModal .box{background:var(--panel);width:min(820px,100%);max-height:92vh;overflow:auto;border-radius:14px;padding:12px}
+#valModal table{width:100%;border-collapse:collapse;font-size:.82em}
+#valModal td,#valModal th{border:1px solid var(--line);padding:4px 6px;text-align:left;vertical-align:top}
+.pass{color:var(--ok);font-weight:700}.fail{color:var(--bad);font-weight:700}
+#errBanner{margin:0 8px 6px;padding:6px 10px;border-radius:8px;background:rgba(185,28,28,.1);border:1px solid var(--bad);color:var(--bad);font-weight:700;font-size:.9em}
+
+/* ================= PRINT ================= */
+#printArea{display:none}
+@media print{
+  body *{visibility:hidden}
+  #printArea,#printArea *{visibility:visible}
+  #printArea{display:block;position:absolute;left:0;top:0}
+  #printArea .pg{page-break-after:always;break-after:page}
+  #printArea svg{display:block}
+  #printArea .ink{stroke:#000;fill:none}
+  #printArea .fillink{fill:#000}
+  #printArea .lt-A{stroke-width:0.7px}
+  #printArea .lt-B,#printArea .lt-F,#printArea .lt-G,#printArea .lt-K,#printArea .lt-H{stroke-width:0.35px}
+  #printArea .lt-C{stroke:#777;stroke-width:0.25px}
+  #printArea .tx{stroke-width:calc(var(--h) * 0.1px)}
+  #printArea .paper{fill:#fff}
+  #printArea .rub{font-family:var(--font);color:#000;padding:15mm;font-size:12pt}
+  #printArea .rub table{border-collapse:collapse;width:100%}
+  #printArea .rub td,#printArea .rub th{border:1px solid #000;padding:6px}
+}
+</style>
+<style id="pageSize">@page{size:A3 landscape;margin:0}</style>
+</head>
+<body class="th-light">
+<header id="top">
+  <a class="home" href="index.html" title="Home">⌂</a>
+  <div class="ttl"><b>SHEET 00 · CITS ELECTRICIAN</b><span id="appTitle">Drawing Basics</span></div>
+  <div class="seg" id="langSeg"><button data-l="en">EN</button><button data-l="hi">हि</button><button data-l="ml">മ</button></div>
+  <button class="menuBtn" id="menuBtn" aria-label="Menu">⋮</button>
+  <div id="menu" class="hidden">
+    <h4 data-i="theme">Theme</h4>
+    <div class="row" id="themeRow"><button data-t="light">☀</button><button data-t="projector">▣</button><button data-t="dark">☾</button></div>
+    <h4 data-i="textSize">Text size</h4>
+    <div class="row" id="fsRow"><button data-f="0.9">A-</button><button data-f="1">A</button><button data-f="1.2">A+</button></div>
+    <h4 data-i="instructor">Instructor</h4>
+    <button class="item" id="valBtn">✔ <span data-i="validator">Validator</span> (V)</button>
+    <button class="item" id="resetBtn">↺ <span data-i="resetProgress">Reset progress</span></button>
+  </div>
+</header>
+
+<div id="app">
+  <aside id="side">
+    <div class="jobs" id="jobChips"></div>
+    <div class="tabs" id="tabs"></div>
+    <div id="panes"></div>
+  </aside>
+
+  <section id="stage">
+    <div class="sheetBar">
+      <div class="grp">
+        <button class="tb" id="zOut" aria-label="Zoom out">−</button>
+        <button class="tb" id="zIn" aria-label="Zoom in">+</button>
+        <button class="tb" id="zFit" data-i="fit">Fit</button>
+        <button class="tb" id="z100">100%</button>
+      </div>
+      <button class="tb" id="finalBtn" data-i="finalView">Final View</button>
+      <span class="scaleTag" id="scaleTag"></span>
+    </div>
+    <div id="errBanner" class="hidden"></div>
+    <div id="sheetWrap">
+      <div id="sheetBox">
+        <svg id="sheet" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 297" preserveAspectRatio="xMidYMid meet"></svg>
+        <svg id="tool" viewBox="0 0 30 30"></svg>
+      </div>
+      <div id="along" class="hidden"></div>
+    </div>
+    <div id="caption">
+      <div class="l1"><span id="stepBadge">1/1</span><span id="capTitle"></span></div>
+      <div id="capText"></div>
+      <div id="capWhy"></div>
+      <div class="cue" id="cue"></div>
+      <div id="ttsWarn" class="hidden"></div>
+      <div class="ctrls">
+        <button class="cbtn" id="prevBtn">⏮</button>
+        <button class="cbtn pri" id="playBtn">▶</button>
+        <button class="cbtn" id="nextBtn">⏭</button>
+        <button class="cbtn" id="hintBtn">💡 <span data-i="hint">Hint</span></button>
+        <button class="cbtn" id="speakBtn">🔊</button>
+        <select class="cbtn" id="rateSel" aria-label="Speed"><option value="0.8">0.8×</option><option value="1" selected>1×</option><option value="1.2">1.2×</option></select>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div id="valModal" class="hidden"><div class="box" id="valBox"></div></div>
+<div id="printArea"></div>
+<script>
+"use strict";
+/* =====================================================================
+   1. CONFIG – paper, scales, line widths (BIS SP 46 / IS 10714 / IS 9609)
+   ===================================================================== */
+const PAPER = {
+  A3: { id: "A3", W: 420, H: 297, frame: { x: 20, y: 10, w: 390, h: 277 }, tb: { x: 225, y: 222, w: 185, h: 65 },
+        A: { x: 25, y: 15, w: 380, h: 202 }, B: { x: 25, y: 217, w: 195, h: 65 } },
+  A4: { id: "A4", W: 297, H: 210, frame: { x: 20, y: 10, w: 267, h: 190 }, tb: { x: 102, y: 135, w: 185, h: 65 },
+        A: { x: 25, y: 15, w: 257, h: 115 }, B: { x: 25, y: 130, w: 72, h: 65 } }
+};
+const STD_SCALES = [[5, 1], [2, 1], [1, 1], [1, 2], [1, 5], [1, 10], [1, 20], [1, 50], [1, 100]];
+const LW = { A: 0.7, B: 0.35, F: 0.35, G: 0.35, H: 0.35, K: 0.35, C: 0.25 };
+const LET_H = [2.5, 3.5, 5, 7, 10, 14, 20];
+const f3 = (n) => Math.round(n * 1000) / 1000;
+const scaleStr = (s) => `${s[0]} : ${s[1]}`;
+const scaleK = (s) => s[0] / s[1];
+function fitScale(objW, objH, padW, padH, availW, availH) {
+  for (const s of STD_SCALES) { const k = scaleK(s); if (objW * k + padW <= availW + 1e-9 && objH * k + padH <= availH + 1e-9) return s; }
+  return STD_SCALES[STD_SCALES.length - 1];
+}
+
+/* =====================================================================
+   2. SINGLE-STROKE LETTERING (IS 9609 / ISO 3098 Type B style)
+      glyph grid: cap height 10 units, y up, stroke = h/10
+   ===================================================================== */
+const FONT = (() => {
+  const E = (cx, cy, rx, ry, a0, a1) => { const n = Math.max(6, Math.ceil(Math.abs(a1 - a0) / 10)); const p = [];
+    for (let i = 0; i <= n; i++) { const a = (a0 + (a1 - a0) * i / n) * Math.PI / 180; p.push([cx + rx * Math.cos(a), cy + ry * Math.sin(a)]); } return p; };
+  const C = (...parts) => [].concat(...parts);
+  const g = {
+    A: [6, [[0, 0], [3, 10], [6, 0]], [[1, 3.333], [5, 3.333]]],
+    B: [6, C([[0, 5], [0, 10], [3.25, 10]], E(3.25, 7.5, 2.5, 2.5, 90, -90), [[0, 5]]), C([[0, 5], [3.5, 5]], E(3.5, 2.5, 2.5, 2.5, 90, -90), [[0, 0], [0, 5]])],
+    C: [6, E(3, 5, 3, 5, 45, 315)],
+    D: [6, C([[0, 0], [0, 10], [2, 10]], E(2, 5, 4, 5, 90, -90), [[0, 0]])],
+    E: [5.5, [[5.5, 10], [0, 10], [0, 0], [5.5, 0]], [[0, 5], [4, 5]]],
+    F: [5.5, [[5.5, 10], [0, 10], [0, 0]], [[0, 5], [4, 5]]],
+    G: [6, C(E(3, 5, 3, 5, 45, 360), [[3.5, 5]])],
+    H: [6, [[0, 0], [0, 10]], [[6, 0], [6, 10]], [[0, 5], [6, 5]]],
+    I: [0, [[0, 0], [0, 10]]],
+    J: [5, C([[5, 10], [5, 2.5]], E(2.5, 2.5, 2.5, 2.5, 0, -180))],
+    K: [6, [[0, 0], [0, 10]], [[6, 10], [0, 3.5]], [[2.2, 5.883], [6, 0]]],
+    L: [5.5, [[0, 10], [0, 0], [5.5, 0]]],
+    M: [7, [[0, 0], [0, 10], [3.5, 0], [7, 10], [7, 0]]],
+    N: [6, [[0, 0], [0, 10], [6, 0], [6, 10]]],
+    O: [6, E(3, 5, 3, 5, 90, 450)],
+    P: [6, C([[0, 0], [0, 10], [3.5, 10]], E(3.5, 7.5, 2.5, 2.5, 90, -90), [[0, 5]])],
+    Q: [6, E(3, 5, 3, 5, 90, 450), [[3.6, 2.2], [6.2, -0.6]]],
+    R: [6, C([[0, 0], [0, 10], [3.5, 10]], E(3.5, 7.5, 2.5, 2.5, 90, -90), [[0, 5]]), [[3.5, 5], [6, 0]]],
+    S: [6, C(E(3, 7.5, 3, 2.5, 20, 270), E(3, 2.5, 3, 2.5, 90, -160))],
+    T: [6, [[0, 10], [6, 10]], [[3, 10], [3, 0]]],
+    U: [6, C([[0, 10], [0, 3]], E(3, 3, 3, 3, 180, 360), [[6, 10]])],
+    V: [6, [[0, 10], [3, 0], [6, 10]]],
+    W: [8, [[0, 10], [2, 0], [4, 10], [6, 0], [8, 10]]],
+    X: [6, [[0, 0], [6, 10]], [[0, 10], [6, 0]]],
+    Y: [6, [[0, 10], [3, 5], [6, 10]], [[3, 5], [3, 0]]],
+    Z: [6, [[0, 10], [6, 10], [0, 0], [6, 0]]],
+    "0": [5.2, E(2.6, 5, 2.6, 5, 90, 450)],
+    "1": [3, [[0, 7.5], [3, 10], [3, 0]]],
+    "2": [6, C(E(3, 7, 3, 3, 160, -30), [[0, 0], [6, 0]])],
+    "3": [6, C(E(3, 7.5, 2.8, 2.5, 150, -90), E(3, 2.5, 3, 2.5, 90, -150))],
+    "4": [6, [[4.5, 0], [4.5, 10], [0, 3], [6, 3]]],
+    "5": [6, C([[5.5, 10], [0.6, 10], [0.8, 5.4]], E(3, 3.2, 3, 3.2, 137, -150))],
+    "6": [6, C(E(3, 5, 3, 5, 60, 180), [[0, 3]]), E(3, 3, 3, 3, 180, 540)],
+    "7": [6, [[0, 10], [6, 10], [2, 0]]],
+    "8": [6, E(3, 7.5, 2.6, 2.5, 270, 630), E(3, 2.5, 3, 2.5, 90, 450)],
+    "9": [6, E(3, 7, 3, 3, 0, 360), C([[6, 7], [6, 5]], E(3, 5, 3, 5, 0, -120))],
+    "-": [4, [[0, 5], [4, 5]]], ".": [0.4, [[0.2, 0], [0.2, 0.4]]], ",": [1, [[0.8, 0.4], [0.2, -1.5]]],
+    "/": [5, [[0, 0], [5, 10]]], ":": [0.4, [[0.2, 0], [0.2, 0.4]], [[0.2, 6], [0.2, 6.4]]],
+    "(": [1.4, E(3, 5, 3, 6, 124, 236)], ")": [1.4, E(-1.6, 5, 3, 6, -56, 56)],
+    "=": [5, [[0, 3.5], [5, 3.5]], [[0, 6.5], [5, 6.5]]], "+": [5, [[0, 5], [5, 5]], [[2.5, 2.5], [2.5, 7.5]]],
+    "×": [4.5, [[0, 2.5], [4.5, 7]], [[0, 7], [4.5, 2.5]]], "Ø": [6, E(3, 5, 3, 3.6, 90, 450), [[-0.4, 0], [6.4, 10]]],
+    "°": [2.4, E(1.2, 8.8, 1.2, 1.2, 90, 450)], ">": [5, [[0, 8], [5, 5], [0, 2]]], "□": [5, [[0, 0], [0, 5], [5, 5], [5, 0], [0, 0]]],
+    "π": [6, [[0, 7], [6, 7]], [[1.5, 7], [1.5, 0]], [[4.5, 7], [4.5, 0]]], "'": [0.4, [[0.2, 10], [0.2, 7.5]]],
+    "θ": [5, E(2.5, 5, 2.5, 5, 90, 450), [[0, 5], [5, 5]]],
+    r: [3.5, [[0, 0], [0, 7]], E(3.5, 3.5, 3.5, 3.5, 180, 90)],
+    h: [3.5, [[0, 0], [0, 10]], C(E(1.75, 5.25, 1.75, 1.75, 180, 0), [[3.5, 0]])],
+    m: [7, [[0, 0], [0, 7]], C(E(1.75, 5.25, 1.75, 1.75, 180, 0), [[3.5, 0]]), C(E(5.25, 5.25, 1.75, 1.75, 180, 0), [[7, 0]])],
+    a: [5, E(2.5, 3.5, 2.5, 3.5, 0, 360), [[5, 7], [5, 0]]],
+    b: [5, [[0, 10], [0, 0]], E(2.5, 3.5, 2.5, 3.5, 180, 540)],
+    c: [5, E(2.5, 3.5, 2.5, 3.5, 40, 320)],
+    d: [5, [[5, 10], [5, 0]], E(2.5, 3.5, 2.5, 3.5, 0, 360)],
+    e: [5, C([[0, 3.5], [5, 3.5]], E(2.5, 3.5, 2.5, 3.5, 0, 320))],
+    p: [5, [[0, 7], [0, -3]], E(2.5, 3.5, 2.5, 3.5, 180, 540)],
+    q: [5, [[5, 7], [5, -3]], E(2.5, 3.5, 2.5, 3.5, 0, 360)],
+    s: [4.5, C(E(2.25, 5.25, 2.25, 1.75, 20, 270), E(2.25, 1.75, 2.25, 1.75, 90, -160))],
+    k: [4.5, [[0, 0], [0, 10]], [[4.5, 7], [0, 2.5]], [[1.6, 4], [4.5, 0]]],
+    l: [0, [[0, 0], [0, 10]]],
+    n: [3.5, [[0, 0], [0, 7]], C(E(1.75, 5.25, 1.75, 1.75, 180, 0), [[3.5, 0]])],
+    "φ": [5, E(2.5, 4, 2.5, 3, 0, 360), [[2.5, -2], [2.5, 10]]],
+    "α": [5, C([[5, 7]], E(2.2, 3.5, 2.2, 3.5, 20, 340), [[5, 0]])],
+    "β": [4.5, C([[0, -3], [0, 7.5]], E(2, 7.5, 2, 2.5, 180, -90), E(2, 2.5, 2.5, 2.5, 90, -180))]
+  };
+  const map = { "–": "-", "—": "-", "·": ".", x: "×" };
+  function layout(str, h, incl) {
+    const u = h / 10, gap = 0.3 * h, tanI = incl ? Math.tan(15 * Math.PI / 180) : 0;
+    let pen = 0; const chars = [];
+    for (const ch0 of str) {
+      if (ch0 === " ") { pen += 0.6 * h; continue; }
+      let ch = map[ch0] || ch0; let gl = g[ch] || g[ch.toUpperCase()];
+      if (!gl) { pen += 0.5 * h; continue; }
+      const polys = gl.slice(1).map((pl) => pl.map(([x, y]) => [pen + x * u + y * u * tanI, -y * u]));
+      chars.push({ ch: ch0, x0: pen, w: gl[0] * u, polys });
+      pen += gl[0] * u + gap;
+    }
+    const w = Math.max(0, pen - gap);
+    return { w, chars };
+  }
+  function place(lay, x, y, opt) {
+    const anchor = opt.anchor || "start", rot = (opt.rot || 0) * Math.PI / 180;
+    const dx = anchor === "middle" ? -lay.w / 2 : anchor === "end" ? -lay.w : 0;
+    const c = Math.cos(rot), s = Math.sin(rot);
+    const T = ([px, py]) => { const a = px + dx; return [x + a * c - py * s, y + a * s + py * c]; };
+    return lay.chars.map((chr) => ({ ch: chr.ch, polys: chr.polys.map((pl) => pl.map(T)) }));
+  }
+  const dOf = (polys) => polys.map((pl) => "M" + pl.map(([a, b]) => `${f3(a)} ${f3(b)}`).join("L")).join("");
+  return { layout, place, dOf, width: (str, h) => layout(str, h, false).w };
+})();
+
+/* =====================================================================
+   3. LINE PATTERNS (IS 10714 / ISO 128) – every line starts & ends with a dash
+   ===================================================================== */
+function dashF(L) {
+  const n0 = Math.max(2, Math.round((L + 1) / 5));
+  for (const n of [n0, n0 + 1, n0 - 1, n0 + 2, n0 - 2]) { if (n < 2) continue; const gp = (L - 4 * n) / (n - 1); if (gp >= 0.7 && gp <= 1.3) return { arr: `4 ${f3(gp)}`, dash: 4, gap: gp, n }; }
+  let best = null; for (let n = 1; n <= 200; n++) { const dash = n === 1 ? L : (L - (n - 1)) / n; if (dash < 3 && n > 1) break; if ((n === 1 && L >= 1.5 && L <= 6.7) || (dash >= 3 && dash <= 5)) if (!best || Math.abs(dash - 4) < Math.abs(best.dash - 4)) best = { arr: `${f3(dash)} 1`, dash, gap: 1, n }; }
+  return best;
+}
+function dashChain(L, mustCenter, dbl) {
+  const per = dbl ? 4 : 2.5; let best = null;
+  for (let n = 1; n <= 80; n++) {
+    if (mustCenter && n % 2 === 0) continue;
+    const Ld = (L - (n - 1) * per) / n; if (Ld < 8 || Ld > 12) continue;
+    const sc = Math.abs(Ld - 10); if (!best || sc < best.sc) best = { n, Ld, sc };
+  }
+  if (!best) return null;
+  return { arr: dbl ? `${f3(best.Ld)} 1 0.5 1 0.5 1` : `${f3(best.Ld)} 1 0.5 1`, Ld: best.Ld, n: best.n };
+}
+
+/* =====================================================================
+   4. ITEM FACTORY – every drawn element is an "item" with step (s),
+      line type (lt), role and metadata (written to data-* for validator)
+   ===================================================================== */
+const I = {
+  line(x1, y1, x2, y2, lt, s, role, ex = {}) {
+    const L = Math.hypot(x2 - x1, y2 - y1); let dash = null;
+    if (lt === "F") dash = dashF(L);
+    if (lt === "G" || lt === "H") dash = dashChain(L, !!ex.center, false);
+    if (lt === "K") dash = dashChain(L, false, true);
+    return Object.assign({ k: "p", lt, s, role, d: `M${f3(x1)} ${f3(y1)}L${f3(x2)} ${f3(y2)}`, dash: dash ? dash.arr : null,
+      m: { t: "L", x1: f3(x1), y1: f3(y1), x2: f3(x2), y2: f3(y2) } }, ex);
+  },
+  rect(x, y, w, h, lt, s, role, ex = {}) {
+    return Object.assign({ k: "p", lt, s, role, d: `M${f3(x)} ${f3(y)}H${f3(x + w)}V${f3(y + h)}H${f3(x)}Z`, m: { t: "R", x, y, w, h } }, ex);
+  },
+  poly(pts, closed, lt, s, role, ex = {}) {
+    return Object.assign({ k: "p", lt, s, role, d: "M" + pts.map((p) => `${f3(p[0])} ${f3(p[1])}`).join("L") + (closed ? "Z" : ""), m: { t: "P", pts, closed } }, ex);
+  },
+  circle(cx, cy, r, lt, s, role, ex = {}) {
+    return Object.assign({ k: "p", lt, s, role, d: `M${f3(cx + r)} ${f3(cy)}A${f3(r)} ${f3(r)} 0 1 1 ${f3(cx - r)} ${f3(cy)}A${f3(r)} ${f3(r)} 0 1 1 ${f3(cx + r)} ${f3(cy)}`,
+      m: { t: "C", cx: f3(cx), cy: f3(cy), r: f3(r) } }, ex);
+  },
+  arrow(tx, ty, ang, s, ex = {}) { // ang = direction the tip points (deg, screen)
+    const a = ang * Math.PI / 180, ux = Math.cos(a), uy = Math.sin(a), len = 3, w = 1;
+    const bx = tx - ux * len, by = ty - uy * len, p1 = [bx - uy * w / 2, by + ux * w / 2], p2 = [bx + uy * w / 2, by - ux * w / 2];
+    return Object.assign({ k: "a", lt: "B", s, role: "arrow", d: `M${f3(tx)} ${f3(ty)}L${f3(p1[0])} ${f3(p1[1])}L${f3(p2[0])} ${f3(p2[1])}Z`,
+      m: { t: "A", pts: [[tx, ty], p1, p2] } }, ex);
+  },
+  text(str, x, y, h, opt, s, role, ex = {}) {
+    const lay = FONT.layout(str, h, !!opt.incl); const chars = FONT.place(lay, x, y, opt);
+    return Object.assign({ k: "t", lt: "T", s, role, h, d: FONT.dOf([].concat(...chars.map((c) => c.polys))),
+      m: { t: "T", str, x: f3(x), y: f3(y), h, rot: opt.rot || 0, incl: !!opt.incl, w: f3(lay.w), anchor: opt.anchor || "start" } }, ex);
+  },
+  glyphs(str, x, y, h, opt, sOf, role) { // one item per character (for stroke-order teaching)
+    const lay = FONT.layout(str, h, !!opt.incl); const chars = FONT.place(lay, x, y, opt);
+    return chars.map((c) => ({ k: "t", lt: "T", s: sOf(c.ch), role, h, d: FONT.dOf(c.polys), m: { t: "T", str: c.ch, h, incl: !!opt.incl, glyph: true } }));
+  }
+};
+const tw = (str, h) => FONT.width(str, h);
+/* centre lines for a circle/square of half-size r: two crossing chain lines, overrun 2–5 mm (≈3) */
+function centreCross(cx, cy, r, s, view, ex = {}) {
+  let best = null;
+  for (let e = 3; e <= 5.001; e += 0.25) for (const sgn of [1, -1]) { const ee = 3 + (e - 3) * sgn; if (ee < 2) continue;
+    const ds = dashChain(2 * r + 2 * ee, true, false); if (ds && (!best || Math.abs(ee - 3) < Math.abs(best.e - 3))) best = { e: ee, ds }; }
+  const mk = (x1, y1, x2, y2, e) => best ? I.line(x1, y1, x2, y2, "G", s, "ctr", Object.assign({ center: true, view, cm: { cx, cy, r, e } }, ex))
+    : I.line(x1, y1, x2, y2, "B", s, "ctr", Object.assign({ view, cm: { cx, cy, r, e, small: true } }, ex));
+  const e = best ? best.e : 3;
+  return [mk(cx - r - e, cy, cx + r + e, cy, e), mk(cx, cy - r - e, cx, cy + r + e, e)];
+}
+/* axis centre line (not crossing): extend 2–5 mm beyond both ends */
+function centreAxis(x1, y1, x2, y2, s, view) {
+  const L0 = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / L0, uy = (y2 - y1) / L0;
+  let e = 3; for (let t = 0; t <= 2; t += 0.25) { for (const c of [3 + t, 3 - t]) { if (c >= 2 && c <= 5 && dashChain(L0 + 2 * c, false, false)) { e = c; t = 9; break; } } }
+  return I.line(x1 - ux * e, y1 - uy * e, x2 + ux * e, y2 + uy * e, "G", s, "ctr", { view, am: { e } });
+}
+/* linear dimension (IS 11669): p1,p2 feature points, n = unit normal (towards dim line), off = distance */
+function dimLinear(p1, p2, n, off, txt, st, ex = {}) {
+  const [sExt, sDim, sArr, sTxt] = st; const items = [];
+  const ux0 = p2[0] - p1[0], uy0 = p2[1] - p1[1], Lu = Math.hypot(ux0, uy0), ux = ux0 / Lu, uy = uy0 / Lu;
+  const q1 = [p1[0] + n[0] * off, p1[1] + n[1] * off], q2 = [p2[0] + n[0] * off, p2[1] + n[1] * off];
+  const id = ex.id || txt;
+  for (const p of [p1, p2]) items.push(I.line(p[0] + n[0] * 1, p[1] + n[1] * 1, p[0] + n[0] * (off + 2.5), p[1] + n[1] * (off + 2.5), "B", sExt, "ext", { dim: id, fp: p }));
+  items.push(I.line(q1[0], q1[1], q2[0], q2[1], "B", sDim, "dimline", { dim: id }));
+  const ang = Math.atan2(uy, ux) * 180 / Math.PI;
+  items.push(I.arrow(q1[0], q1[1], ang + 180, sArr, { dim: id }), I.arrow(q2[0], q2[1], ang, sArr, { dim: id }));
+  const mx = (q1[0] + q2[0]) / 2, my = (q1[1] + q2[1]) / 2;
+  let rot = Math.atan2(uy, ux) * 180 / Math.PI; while (rot > 90.001) rot -= 180; while (rot <= -90.001) rot += 180; if (Math.abs(rot - 90) < 0.01) rot = -90;
+  const ra = rot * Math.PI / 180, up = [Math.sin(ra), -Math.cos(ra)];
+  items.push(I.text(txt, mx + up[0], my + up[1], 3.5, { anchor: "middle", rot: f3(rot) }, sTxt, "dtext", { dim: id }));
+  return items;
+}
+/* leader: arrow tip on a circle/arc, inclined leader, horizontal shoulder, note text */
+function leader(tip, ang, elbowY, side, txt, sArr, sTxt, id) {
+  const a = ang * Math.PI / 180, ux = Math.cos(a), uy = Math.sin(a);
+  const t = (elbowY - tip[1]) / uy, ex = tip[0] + ux * t;
+  const sh = ex + 3 * side;
+  return [I.line(tip[0], tip[1], ex, elbowY, "B", sArr, "leader", { dim: id }), I.line(ex, elbowY, sh, elbowY, "B", sArr, "leader", { dim: id }),
+    I.arrow(tip[0], tip[1], ang + 180, sArr, { dim: id, leader: true }),
+    I.text(txt, sh + side, elbowY + 1.75, 3.5, { anchor: side > 0 ? "start" : "end" }, sTxt, "dtext", { dim: id, leaderText: true })];
+}
+function wrapNote(lines, x, y, h, maxW, s, role) {
+  const out = []; let yy = y + h;
+  for (const ln of lines) {
+    const words = ln.split(" "); let cur = "";
+    for (const w of words) { const t = cur ? cur + " " + w : w; if (tw(t, h) > maxW && cur) { out.push(I.text(cur, x, yy, h, {}, s, role)); yy += h * 1.6; cur = w; } else cur = t; }
+    if (cur) { out.push(I.text(cur, x, yy, h, {}, s, role)); yy += h * 1.6; }
+  }
+  return out;
+}
+
+/* =====================================================================
+   5. BIS SHEET: frame, centring marks, title block (IS 11665), projection symbol (IS 15021)
+   ===================================================================== */
+function projSymbol(cx, cy, s) {
+  const x0 = cx - 12.5, it = [];
+  it.push(I.poly([[x0, cy - 2.5], [x0 + 10, cy - 5], [x0 + 10, cy + 5], [x0, cy + 2.5]], true, "B", s, "sym"));
+  it.push(I.circle(x0 + 20, cy, 2.5, "B", s, "sym"), I.circle(x0 + 20, cy, 5, "B", s, "sym"));
+  it.push(I.line(x0 - 2, cy, x0 + 27, cy, "G", s, "sym"));
+  const v = I.line(x0 + 20, cy - 7, x0 + 20, cy + 7, "G", s, "sym"); if (!v.dash) v.lt = "B"; it.push(v);
+  return it;
+}
+function sheetItems(L, info, st) {
+  const S = (k) => (st ? st[k] : -1), it = [], fr = L.frame, tb = L.tb, W = L.W, H = L.H;
+  it.push(I.rect(0, 0, W, H, "B", S("trim"), "trim"));
+  if (st) {
+    it.push(I.line(fr.x, 0, fr.x, H, "C", S("m1"), "construct"));
+    it.push(I.line(0, fr.y, W, fr.y, "C", S("m2"), "construct"), I.line(fr.x + fr.w, 0, fr.x + fr.w, H, "C", S("m2"), "construct"), I.line(0, fr.y + fr.h, W, fr.y + fr.h, "C", S("m2"), "construct"));
+  }
+  it.push(I.rect(fr.x, fr.y, fr.w, fr.h, "A", S("frame"), "frame"));
+  const bx = W / 2, inTB = bx >= tb.x && bx <= tb.x + tb.w;
+  it.push(I.line(0, H / 2, fr.x + 5, H / 2, "A", S("cm"), "cm", { side: "L" }), I.line(W, H / 2, fr.x + fr.w - 5, H / 2, "A", S("cm"), "cm", { side: "R" }),
+    I.line(bx, 0, bx, fr.y + 5, "A", S("cm"), "cm", { side: "T" }), I.line(bx, H, bx, inTB ? fr.y + fr.h : fr.y + fr.h - 5, "A", S("cm"), "cm", { side: "B", clipped: inTB }));
+  it.push(I.rect(tb.x, tb.y, tb.w, tb.h, "A", S("tb"), "tb"));
+  const r = (y) => tb.y + y, c = (x) => tb.x + x;
+  it.push(I.line(c(0), r(15), c(185), r(15), "B", S("rows"), "tbl"), I.line(c(0), r(35), c(185), r(35), "B", S("rows"), "tbl"), I.line(c(0), r(50), c(185), r(50), "B", S("rows"), "tbl"));
+  it.push(I.line(c(135), r(15), c(135), r(65), "B", S("cols"), "tbl"), I.line(c(65), r(35), c(65), r(65), "B", S("cols"), "tbl"));
+  const T = [
+    ["NSTI CALICUT - CITS ELECTRICIAN", c(92.5), r(10), 5, "middle"],
+    ["TITLE", c(2), r(19), 2.5, "start"], [info.title, c(67.5), r(31.5), 7, "middle"],
+    ["SHEET NO.", c(137), r(19), 2.5, "start"], [SHEET.no, c(160), r(31.5), 7, "middle"],
+    ["DRAWN", c(2), r(39), 2.5, "start"], ["TRAINEE", c(32.5), r(47.5), 3.5, "middle"],
+    ["CHECKED", c(67), r(39), 2.5, "start"], ["INSTRUCTOR", c(100), r(47.5), 3.5, "middle"],
+    ["SCALE", c(137), r(39), 2.5, "start"], [info.scale, c(160), r(48), 5, "middle", "scale"],
+    ["DATE", c(2), r(54), 2.5, "start"], ["DD-MM-YYYY", c(32.5), r(62.5), 3.5, "middle"],
+    ["FIRST ANGLE PROJECTION", c(100), r(56), 2.5, "middle"], ["ALL DIMENSIONS IN mm", c(100), r(62), 2.5, "middle"]
+  ];
+  for (const [str, x, y, h, an, tag] of T) {
+    if (st) { const w = tw(str, h), x0 = an === "middle" ? x - w / 2 : x; it.push(I.line(x0 - 1.5, y, x0 + w + 1.5, y, "C", S("guide"), "guide"), I.line(x0 - 1.5, y - h, x0 + w + 1.5, y - h, "C", S("guide"), "guide")); }
+    it.push(I.text(str, x, y, h, { anchor: an }, S("txt"), "tbt", tag ? { tag } : {}));
+  }
+  it.push(...projSymbol(c(160), r(57.5), S("sym")));
+  return it;
+}
+
+/* =====================================================================
+   6. SOLID MODEL → ORTHOGRAPHIC VIEWS (1st angle) with depth-tested hidden lines
+   ===================================================================== */
+const SOLIDS = {};
+function solidInside(S, p) {
+  const e = 0.05; if (p[0] <= e || p[0] >= S.W - e || p[1] <= e || p[1] >= S.D - e || p[2] <= e || p[2] >= S.H - e) return false;
+  for (const h of S.holes) { if (h.axis === "z" && Math.hypot(p[0] - h.x, p[1] - h.y) < h.r + e) return false; }
+  return true;
+}
+function solidVisible(S, p, v) { for (let t = 0.4; t < 400; t += 0.4) { const q = [p[0] + v[0] * t, p[1] + v[1] * t, p[2] + v[2] * t]; if (solidInside(S, q)) return false; if (q[0] < -1 || q[1] < -1 || q[2] < -1 || q[0] > S.W + 1 || q[1] > S.D + 1 || q[2] > S.H + 1) return true; } return true; }
+function projectSolid(S, view, P) { // P: (x,y,z)->[sx,sy] ; returns 2D visible/hidden primitives
+  const v = view === "front" ? [0, -1, 0] : [0, 0, 1];
+  const segs = [], circs = [];
+  const box = [[0, 0, 0], [S.W, 0, 0], [S.W, S.D, 0], [0, S.D, 0], [0, 0, S.H], [S.W, 0, S.H], [S.W, S.D, S.H], [0, S.D, S.H]];
+  const E3 = [[0, 1], [1, 2], [2, 3], [3, 0], [4, 5], [5, 6], [6, 7], [7, 4], [0, 4], [1, 5], [2, 6], [3, 7]].map(([a, b]) => [box[a], box[b]]);
+  for (const h of S.holes) {
+    if (h.axis === "z") {
+      const n = view === "front" ? [1, 0, 0] : null; // silhouette direction = v × axis
+      if (n) for (const sg of [-1, 1]) E3.push([[h.x + sg * h.r, h.y, 0], [h.x + sg * h.r, h.y, S.H]]);
+      if (view === "top") for (const z of [0, S.H]) { const sp = (() => { let vis = 0; for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2; if (solidVisible(S, [h.x + h.r * Math.cos(a), h.y + h.r * Math.sin(a), z], v)) vis++; } return vis; })();
+        const [cx, cy] = P(h.x, h.y, z); circs.push({ cx, cy, r: h.r, vis: sp > 12 }); }
+    }
+  }
+  for (const [a, b] of E3) {
+    const A2 = P(...a), B2 = P(...b); if (Math.hypot(A2[0] - B2[0], A2[1] - B2[1]) < 1e-6) continue;
+    const N = 40; let run = null;
+    for (let i = 0; i <= N; i++) {
+      const t = Math.min(Math.max(i / N, 0.01), 0.99), p = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+      const vis = solidVisible(S, p, v), tt = i / N;
+      if (!run) run = { vis, t0: tt }; else if (run.vis !== vis) { segs.push(mk(run, tt)); run = { vis, t0: tt }; }
+    }
+    segs.push(mk(run, 1));
+    function mk(r0, t1) { return { x1: A2[0] + (B2[0] - A2[0]) * r0.t0, y1: A2[1] + (B2[1] - A2[1]) * r0.t0, x2: A2[0] + (B2[0] - A2[0]) * t1, y2: A2[1] + (B2[1] - A2[1]) * t1, vis: r0.vis }; }
+  }
+  return { segs: precedence(segs), circs: dedupeCirc(circs) };
+}
+function precedence(segs) { // axis-aligned merge: visible > hidden; same-class unions
+  const key = (s) => Math.abs(s.x1 - s.x2) < 1e-6 ? "v" + f3(s.x1) : Math.abs(s.y1 - s.y2) < 1e-6 ? "h" + f3(s.y1) : "o" + Math.random();
+  const groups = {};
+  for (const s of segs) { const k = key(s); const vert = k[0] === "v"; const a = vert ? Math.min(s.y1, s.y2) : Math.min(s.x1, s.x2), b = vert ? Math.max(s.y1, s.y2) : Math.max(s.x1, s.x2);
+    (groups[k] = groups[k] || { vert, c: vert ? s.x1 : s.y1, V: [], Hd: [] })[s.vis ? "V" : "Hd"].push([a, b]); }
+  const uni = (iv) => { iv.sort((p, q) => p[0] - q[0]); const o = []; for (const x of iv) { if (o.length && x[0] <= o[o.length - 1][1] + 1e-6) o[o.length - 1][1] = Math.max(o[o.length - 1][1], x[1]); else o.push([...x]); } return o; };
+  const sub = (iv, cut) => { let out = iv; for (const [c0, c1] of cut) { const nx = []; for (const [a, b] of out) { if (c1 <= a || c0 >= b) nx.push([a, b]); else { if (c0 > a) nx.push([a, c0]); if (c1 < b) nx.push([c1, b]); } } out = nx; } return out.filter(([a, b]) => b - a > 0.05); };
+  const res = [];
+  for (const k in groups) { const g = groups[k]; const V = uni(g.V), Hd = uni(sub(uni(g.Hd), V));
+    for (const [a, b] of V) res.push(g.vert ? { x1: g.c, y1: a, x2: g.c, y2: b, vis: true } : { x1: a, y1: g.c, x2: b, y2: g.c, vis: true });
+    for (const [a, b] of Hd) res.push(g.vert ? { x1: g.c, y1: a, x2: g.c, y2: b, vis: false } : { x1: a, y1: g.c, x2: b, y2: g.c, vis: false }); }
+  return res;
+}
+function dedupeCirc(cs) { const m = {}; for (const c of cs) { const k = `${f3(c.cx)},${f3(c.cy)},${f3(c.r)}`; if (!m[k] || c.vis) m[k] = c; } return Object.values(m); }
+
+
+/* ---------- vector helpers & extra primitives (arcs, dots, hatching, placement) ---------- */
+const D2R = Math.PI / 180, R2D = 180 / Math.PI;
+const vadd = (a, b) => [a[0] + b[0], a[1] + b[1]], vsub = (a, b) => [a[0] - b[0], a[1] - b[1]], vmul = (a, s) => [a[0] * s, a[1] * s];
+const vlen = (a) => Math.hypot(a[0], a[1]), vunit = (a) => vmul(a, 1 / vlen(a)), vperp = (a) => [-a[1], a[0]];
+const pol = (c, r, deg) => [c[0] + r * Math.cos(deg * D2R), c[1] + r * Math.sin(deg * D2R)];
+const angOf = (c, p) => Math.atan2(p[1] - c[1], p[0] - c[0]) * R2D;
+function ccInt(c1, r1, c2, r2) { const d = vlen(vsub(c2, c1)), a = (r1 * r1 - r2 * r2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, r1 * r1 - a * a)), u = vunit(vsub(c2, c1)), m = vadd(c1, vmul(u, a));
+  return [vadd(m, vmul(vperp(u), h)), vadd(m, vmul(vperp(u), -h))]; }
+/* arc: angles in degrees, screen sense (y down, clockwise positive); drawn from a0 to a1 with a1 > a0 */
+I.arc = function (cx, cy, r, a0, a1, lt, s, role, ex = {}) {
+  while (a1 <= a0) a1 += 360; const p0 = pol([cx, cy], r, a0), p1 = pol([cx, cy], r, a1), large = a1 - a0 > 180 ? 1 : 0;
+  return Object.assign({ k: "p", lt, s, role, d: `M${f3(p0[0])} ${f3(p0[1])}A${f3(r)} ${f3(r)} 0 ${large} 1 ${f3(p1[0])} ${f3(p1[1])}`, m: { t: "Arc", cx: f3(cx), cy: f3(cy), r: f3(r), a0: f3(a0), a1: f3(a1) } }, ex);
+};
+I.dot = (x, y, s, ex = {}) => Object.assign({ k: "a", lt: "B", s, role: "pt", d: `M${f3(x + 0.6)} ${f3(y)}A0.6 0.6 0 1 1 ${f3(x - 0.6)} ${f3(y)}A0.6 0.6 0 1 1 ${f3(x + 0.6)} ${f3(y)}Z`, m: { t: "D", x: f3(x), y: f3(y) } }, ex);
+I.curve = (pts, closed, lt, s, role, ex = {}) => Object.assign({ k: "p", lt, s, role, d: "M" + pts.map((p) => `${f3(p[0])} ${f3(p[1])}`).join("L") + (closed ? "Z" : ""), m: { t: "Cv", n: pts.length, closed } }, ex);
+/* hatching (thin, 45°, pitch mm) of any region given by an inside(x,y) test inside bbox */
+function hatch(inside, bb, s, pitch = 2.5, ang = 45) {
+  const out = [], u = [Math.cos(ang * D2R), -Math.sin(ang * D2R)], n = vperp(u), cx = (bb[0] + bb[2]) / 2, cy = (bb[1] + bb[3]) / 2, R = Math.hypot(bb[2] - bb[0], bb[3] - bb[1]) / 2 + 1;
+  for (let o = -R; o <= R; o += pitch) { let run = null; const c = vadd([cx, cy], vmul(n, o));
+    for (let t = -R; t <= R + 0.05; t += 0.05) { const p = vadd(c, vmul(u, t)), ins = inside(p[0], p[1]) && t <= R;
+      if (ins && !run) run = p; if (!ins && run) { const q = vadd(c, vmul(u, t - 0.05)); if (vlen(vsub(q, run)) > 0.6) out.push(I.line(run[0], run[1], q[0], q[1], "B", s, "hatch")); run = null; } } }
+  return out;
+}
+/* place object extents (mm) into a zone at the largest standard scale that fits */
+function fitPlace(ext, pad, Z) {
+  const W = ext[2] - ext[0], H = ext[3] - ext[1], sc = fitScale(W, H, pad[0] + pad[2], pad[1] + pad[3], Z.w, Z.h), k = scaleK(sc);
+  const ox = Z.x + pad[0] + (Z.w - pad[0] - pad[2] - W * k) / 2 - ext[0] * k, oy = Z.y + pad[1] + (Z.h - pad[1] - pad[3] - H * k) / 2 - ext[1] * k;
+  return { sc, k, T: (p) => [ox + p[0] * k, oy + p[1] * k] };
+}
+const JOBS = [];
+/* build full drawing of a job (sheet + job items) */
+function buildJob(ji, paperId, params) {
+  const L = PAPER[paperId], J = JOBS[ji];
+  const r = J.build(L, Object.assign({}, J.params || {}, params || {}));
+  let items = r.items;
+  if (J.id !== "layout") items = sheetItems(L, { title: J.tbTitle, scale: r.scale }).concat(items);
+  const givenItems = wrapNote(["GIVEN:"].concat(J.given), L.B.x + 2, L.B.y + 2, 3.5, L.B.w - 4, -2, "given");
+  return { L, items, givenItems, res: r, J };
+}
+
+/* =====================================================================
+   8. SVG RENDER (static) – writes data-* metadata the validator reads back
+   ===================================================================== */
+const SVGNS = "http://www.w3.org/2000/svg";
+function itemEl(it) {
+  const p = document.createElementNS(SVGNS, "path");
+  p.setAttribute("d", it.d);
+  if (it.k === "a") { p.setAttribute("class", "fillink"); }
+  else if (it.k === "t") { p.setAttribute("class", "ink tx"); p.style.setProperty("--h", it.h); p.setAttribute("stroke-width", f3(it.h / 10)); }
+  else { p.setAttribute("class", "ink lt-" + it.lt); p.setAttribute("stroke-width", LW[it.lt]); if (it.dash) p.setAttribute("stroke-dasharray", it.dash); }
+  p.setAttribute("data-role", it.role); p.setAttribute("data-s", it.s); p.setAttribute("data-lt", it.lt);
+  if (it.view) p.setAttribute("data-view", it.view); if (it.cid) p.setAttribute("data-cid", it.cid);
+  const meta = Object.assign({}, it.m);
+  for (const key of ["dim", "fp", "cm", "am", "center", "sample", "side", "clipped", "tag", "scaleNote", "board", "barScale", "barLen", "leader", "leaderText", "closed", "cid", "ctr", "tan", "touch", "axis", "pt", "on", "rad", "dia", "fc", "noAid", "ecc", "locus", "div", "fcg", "nonIso", "obl", "pn", "pj", "tl"]) if (it[key] !== undefined) meta[key] = it[key];
+  p.setAttribute("data-m", JSON.stringify(meta));
+  return p;
+}
+function renderStatic(svg, L, items) {
+  while (svg.firstChild) svg.removeChild(svg.firstChild);
+  svg.setAttribute("viewBox", `0 0 ${L.W} ${L.H}`);
+  const bg = document.createElementNS(SVGNS, "rect"); bg.setAttribute("class", "paper"); bg.setAttribute("width", L.W); bg.setAttribute("height", L.H); svg.appendChild(bg);
+  const g = document.createElementNS(SVGNS, "g"); g.setAttribute("id", "drawing"); svg.appendChild(g);
+  for (const it of items) g.appendChild(itemEl(it));
+  return g;
+}
+/* =====================================================================
+   SHEET 07 CONTENT – Orthographic Projection of Solids (1st angle)
+   solid = union of boxes − cut boxes − cylindrical holes; x length, y depth (0 = front), z height
+   FV looks along +y (viewer at front), TV looks down, LSV looks from the left (drawn on the RIGHT, 1st angle)
+   ===================================================================== */
+const SHEET = { no: "07", key: "SHEET 07", ls: "cits_sheet07_v1" };
+const lbl = (s, p, off, st, an = "start", h = 3.5) => I.text(s, p[0] + off[0], p[1] + off[1], h, { anchor: an }, st, "note");
+function mkSolid(sp) { const S = { boxes: sp.boxes, cuts: sp.cuts || [], holes: sp.holes || [] }; S.W = Math.max(...S.boxes.map((b) => b[1])); S.D = Math.max(...S.boxes.map((b) => b[3])); S.H = Math.max(...S.boxes.map((b) => b[5])); return S; }
+function in3(S, p) { const e = 1e-3;
+  if (!S.boxes.some((b) => p[0] > b[0] + e && p[0] < b[1] - e && p[1] > b[2] + e && p[1] < b[3] - e && p[2] > b[4] + e && p[2] < b[5] - e)) return false;
+  if (S.cuts.some((c) => p[0] >= c[0] - e && p[0] <= c[1] + e && p[1] >= c[2] - e && p[1] <= c[3] + e && p[2] >= c[4] - e && p[2] <= c[5] + e)) return false;
+  for (const h of S.holes) { const [u, v, w] = h.ax === "z" ? [p[0], p[1], p[2]] : h.ax === "y" ? [p[0], p[2], p[1]] : [p[1], p[2], p[0]]; if (w >= h.lo - e && w <= h.hi + e && Math.hypot(u - h.a, v - h.b) <= h.r + e) return false; }
+  return true; }
+const VDIR = { front: [0, -1, 0], top: [0, 0, 1], side: [-1, 0, 0] };
+const VMAP = (S) => ({ front: (x, y, z) => [x, S.H - z], top: (x, y, z) => [x, S.D - y], side: (x, y, z) => [S.D - y, S.H - z] });
+function vis3(S, p, v) { for (let t = 0.3; t < 300; t += 0.3) { const q = [p[0] + v[0] * t, p[1] + v[1] * t, p[2] + v[2] * t]; if (in3(S, q)) return false; if (q.some((c) => c < -2 || c > 400)) return true; } return true; }
+const AX = (h) => (h.ax === "z" ? 2 : h.ax === "y" ? 1 : 0);
+const hp = (h, u, v, w) => (h.ax === "z" ? [u, v, w] : h.ax === "y" ? [u, w, v] : [w, u, v]);
+/* projected visible/hidden primitives of one view, in view units (mm, origin top-left of the view box) */
+function viewPrims(S, view) {
+  const v = VDIR[view], M = VMAP(S)[view], raw = [], circs = [];
+  const crease = (p, ax) => { const [a, b] = [0, 1, 2].filter((i) => i !== ax), o = []; for (const [sa, sb] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { const q = [...p]; q[a] += sa * 0.05; q[b] += sb * 0.05; o.push(in3(S, q)); }
+    const c = o.filter(Boolean).length; return c === 1 || c === 3 || (c === 2 && o[0] === o[3]); };
+  const runEdge = (p0, ax, len, test) => { const N = Math.max(10, Math.ceil(len * 2)), stAt = (t) => { const p = [...p0]; p[ax] += Math.min(Math.max(t, 0.003), 0.997) * len; return test(p); };
+    const edgeT = (ta, tb, sa) => { for (let i = 0; i < 22; i++) { const tm = (ta + tb) / 2; if (stAt(tm) === sa) ta = tm; else tb = tm; } return Math.round(((ta + tb) / 2) * len * 100) / 100 / len; };
+    let run = null, prev = null; const mk = (r, t1) => { const A = [...p0], B = [...p0]; A[ax] += r.t0 * len; B[ax] += t1 * len; const a = M(...A), b = M(...B); if (Math.hypot(a[0] - b[0], a[1] - b[1]) > 0.05) raw.push({ x1: a[0], y1: a[1], x2: b[0], y2: b[1], vis: r.vis }); };
+    for (let i = 0; i <= N; i++) { const st = stAt(i / N);
+      if (i > 0 && st !== prev) { const tc = edgeT((i - 1) / N, i / N, prev); if (run) { mk(run, tc); run = null; } if (st !== null) run = { vis: st, t0: tc }; }
+      else if (i === 0 && st !== null) run = { vis: st, t0: 0 };
+      prev = st; }
+    if (run) mk(run, 1); };
+  for (const b of [...S.boxes, ...S.cuts]) { const X = [b[0], b[1]], Y = [b[2], b[3]], Z = [b[4], b[5]];
+    for (const y of Y) for (const z of Z) runEdge([X[0], y, z], 0, X[1] - X[0], (p) => (crease(p, 0) ? vis3(S, p, v) : null));
+    for (const x of X) for (const z of Z) runEdge([x, Y[0], z], 1, Y[1] - Y[0], (p) => (crease(p, 1) ? vis3(S, p, v) : null));
+    for (const x of X) for (const y of Y) runEdge([x, y, Z[0]], 2, Z[1] - Z[0], (p) => (crease(p, 2) ? vis3(S, p, v) : null)); }
+  for (const h of S.holes) { const ax = AX(h);
+    if (v[ax] !== 0) { for (const w of [h.lo, h.hi]) { let n = 0, vv = 0; for (let i = 0; i < 24; i++) { const a = i / 24 * 2 * Math.PI, rim = hp(h, h.a + h.r * Math.cos(a), h.b + h.r * Math.sin(a), w), out = hp(h, h.a + (h.r + 0.08) * Math.cos(a), h.b + (h.r + 0.08) * Math.sin(a), w + (w === h.lo ? 0.08 : -0.08));
+          if (in3(S, out)) { n++; if (vis3(S, hp(h, h.a + (h.r - 0.05) * Math.cos(a), h.b + (h.r - 0.05) * Math.sin(a), w), v)) vv++; } }
+        if (n > 12) { const c = M(...hp(h, h.a, h.b, w)); circs.push({ cx: c[0], cy: c[1], r: h.r, vis: vv > n / 2 }); } } continue; }
+    const pa = [0, 1, 2].filter((i) => i !== ax).find((i) => v[i] === 0); // in-view perpendicular axis
+    for (const sg of [-1, 1]) { const c0 = hp(h, h.a, h.b, h.lo), rd = [0, 0, 0]; rd[pa] = sg; const p0 = [c0[0] + rd[0] * h.r, c0[1] + rd[1] * h.r, c0[2] + rd[2] * h.r];
+      runEdge(p0, ax, h.hi - h.lo, (p) => { const o = [p[0] + rd[0] * 0.08, p[1] + rd[1] * 0.08, p[2] + rd[2] * 0.08]; if (!in3(S, o)) return null; return vis3(S, [p[0] - rd[0] * 0.05, p[1] - rd[1] * 0.05, p[2] - rd[2] * 0.05], v); }); } }
+  const segs = precedence(raw.map((s) => ({ x1: f3(s.x1) * 1, y1: f3(s.y1) * 1, x2: f3(s.x2) * 1, y2: f3(s.y2) * 1, vis: s.vis })));
+  const cm = {}; for (const c of circs) { const kk = `${f3(c.cx)},${f3(c.cy)}`; if (!cm[kk] || c.vis) cm[kk] = c; }
+  return { segs: segs.filter((s) => Math.hypot(s.x2 - s.x1, s.y2 - s.y1) > 0.3), circs: Object.values(cm) };
+}
+const VSIZE = (S) => ({ front: [S.W, S.H], top: [S.W, S.D], side: [S.D, S.H] });
+/* ---------- generic orthographic job ---------- */
+function orthoJob(o) {
+  return { id: o.id, tbTitle: o.title, given: o.given, steps: o.steps,
+    build(L) { const S = mkSolid(o.solid), A = L.A, gap = 18, it = [];
+      let sc = null; for (const s of STD_SCALES) { const kk = scaleK(s); if ((S.W + S.D) * kk + gap + 30 <= A.w && (S.H + S.D) * kk + gap + 22 <= A.h) { sc = s; break; } }
+      const k = scaleK(sc), tw = (S.W + S.D) * k + gap, th = (S.H + S.D) * k + gap, x0 = A.x + (A.w - tw) / 2 + 6, y0 = A.y + (A.h - th - 22) / 2 + 14;
+      const O = { front: [x0, y0], top: [x0, y0 + S.H * k + gap], side: [x0 + S.W * k + gap, y0] };
+      const P = (view) => (u, v) => [O[view][0] + u * k, O[view][1] + v * k], M = VMAP(S);
+      const drawView = (view, s, sH = s) => { const pr = viewPrims(S, view), T = P(view);
+        for (const g of pr.segs) { const a = T(g.x1, g.y1), b = T(g.x2, g.y2); it.push(I.line(a[0], a[1], b[0], b[1], g.vis ? "A" : "F", g.vis ? s : sH, g.vis ? "vis" : "hid", { view })); }
+        for (const c of pr.circs) { const q = T(c.cx, c.cy); it.push(I.circle(q[0], q[1], c.r * k, c.vis ? "A" : "F", c.vis ? s : sH, "hole", { view })); }
+        for (const h of S.holes) { const ax = AX(h); const c3 = hp(h, h.a, h.b, h.lo), c4 = hp(h, h.a, h.b, h.hi);
+          if (VDIR[view][ax] !== 0) { const q = T(...M[view](...c3)); it.push(...centreCross(q[0], q[1], h.r * k, sH, view)); }
+          else { const a = T(...M[view](...c3)), b = T(...M[view](...c4)); it.push(centreAxis(a[0], a[1], b[0], b[1], sH, view)); } } };
+      const sv = o.stepOf; drawView("front", sv.front[0], sv.front[1]); drawView("top", sv.top[0], sv.top[1]); drawView("side", sv.side[0], sv.side[1]);
+      // projectors + 45° mitre for the view being found
+      const sp = sv.proj, mc = [O.side[0], O.top[1]], ml = (S.D) * k + 6; it.push(I.line(mc[0] - 3, mc[1] - 3, mc[0] + ml, mc[1] + ml, "C", sp, "mitre"));
+      it.push(lbl("FRONT VIEW", P("front")(S.W / 2, S.H), [0, 6], sv.front[0], "middle", 2.5), lbl("TOP VIEW", P("top")(S.W / 2, S.D), [0, 6], sv.top[0], "middle", 2.5), lbl("LEFT VIEW", P("side")(S.D / 2, S.H), [0, 6], sv.side[0], "middle", 2.5));
+      const st = [sv.dim, sv.dim, sv.dim, sv.dim], F0 = P("front")(0, 0), F1 = P("front")(S.W, 0), F2 = P("front")(0, S.H), S1 = P("side")(0, 0), S2 = P("side")(S.D, 0);
+      it.push(...dimLinear(F0, F1, [0, -1], 8, String(S.W), st, { id: "W" }), ...dimLinear(F2, F0, [-1, 0], 8, String(S.H), st, { id: "H" }), ...dimLinear(S1, S2, [0, -1], 8, String(S.D), st, { id: "D" }));
+      it.push(...wrapNote(o.notes, L.B.x + 2, L.B.y + 3, 3.5, L.B.w - 4, sv.dim, "note"));
+      return { items: it, scale: scaleStr(sc), k, dims: [String(S.W), String(S.H), String(S.D)], ortho: { spec: o.solid, k, O } };
+    } };
+}
+const SOL = {
+  lblock: { boxes: [[0, 60, 0, 40, 0, 15], [0, 20, 0, 40, 0, 40]] },
+  hidden: { boxes: [[0, 60, 0, 40, 0, 35]], cuts: [[0, 60, 28, 40, 20, 35]], holes: [{ ax: "z", a: 40, b: 14, r: 8, lo: 0, hi: 35 }] },
+  rib: { boxes: [[0, 60, 0, 40, 0, 12], [20, 40, 0, 40, 0, 40]], holes: [{ ax: "y", a: 30, b: 28, r: 6, lo: 0, hi: 40 }] },
+  notch: { boxes: [[0, 60, 0, 40, 0, 30]], cuts: [[0, 60, 0, 15, 18, 30], [25, 35, 25, 40, 0, 30]] },
+  bracket: { boxes: [[0, 60, 0, 40, 0, 10], [0, 60, 30, 40, 0, 40]], holes: [{ ax: "z", a: 12, b: 15, r: 5, lo: 0, hi: 10 }, { ax: "z", a: 48, b: 15, r: 5, lo: 0, hi: 10 }, { ax: "y", a: 30, b: 27, r: 7, lo: 30, hi: 40 }] }
+};
+const ST3 = (tool, meas, form, chk) => Object.assign({ tool, pg: "HB", meas, form }, chk ? { chk } : {});
+JOBS.push(orthoJob({ id: "views3", title: "THREE VIEWS - L BLOCK", solid: SOL.lblock, given: ["L-BLOCK: BASE 60 X 40 X 15", "UPRIGHT 20 X 40 X 40 AT THE LEFT", "FV, TV AND LEFT VIEW - 1ST ANGLE"],
+  stepOf: { front: [0, 0], top: [1, 1], proj: 2, side: [3, 3], dim: 4 },
+  steps: [ST3("drafter", "60 × 40", "front view: the L shape", { v: (C) => 60 * C.res.k, tol: 0.5 }), ST3("drafter", "projectors down", "top view below the FV, depth 40"), ST3("set45", "45° mitre", "carry the depths across"), ST3("drafter", "projectors across", "left view to the RIGHT of the FV"), ST3("pencil", "60 · 40 · 40", "dimensions and notes")],
+  notes: ["1ST ANGLE: TOP VIEW BELOW, LEFT VIEW ON THE RIGHT", "VIEWS LINE UP: FV-TV SAME LENGTH, FV-SV SAME HEIGHT", "TV DEPTH = SV WIDTH (VIA 45° LINE)"] }));
+JOBS.push(orthoJob({ id: "hidden", title: "HIDDEN DETAILS", solid: SOL.hidden, given: ["BLOCK 60 X 40 X 35", "STEP 12 DEEP X 15 HIGH AT THE BACK TOP", "VERTICAL HOLE DIA 16 THROUGH"],
+  stepOf: { front: [0, 1], top: [2, 2], proj: 3, side: [3, 4], dim: 5 },
+  steps: [ST3("drafter", "60 × 35", "front view outline"), ST3("pencil", "2H dashes", "hidden: hole edges and the back step", { v: (C) => 16 * C.res.k, tol: 0.5 }), ST3("compass", "Ø16", "top view: hole is a circle, step is a line"), ST3("set45", "45° mitre", "left view outline, step visible"), ST3("pencil", "2H dashes", "left view: hidden hole"), ST3("pencil", "60 · 35 · 40", "dimensions and notes")],
+  notes: ["HIDDEN EDGES: TYPE F, THIN DASHED", "VISIBLE LINE HIDES A HIDDEN LINE AT THE SAME PLACE", "HOLE: CENTRE LINES IN EVERY VIEW"] }));
+JOBS.push(orthoJob({ id: "misssv", title: "MISSING VIEW - LEFT VIEW", solid: SOL.rib, given: ["GIVEN: FRONT VIEW AND TOP VIEW", "FIND: LEFT VIEW", "HORIZONTAL HOLE DIA 12 THROUGH THE RIB"],
+  stepOf: { front: [-1, -1], top: [-1, -1], proj: 0, side: [1, 2], dim: 3 },
+  steps: [ST3("set45", "45° mitre", "project heights from FV, depths from TV"), ST3("drafter", "base 40 × 12, rib 40 high", "outline of the left view", { v: (C) => 40 * C.res.k, tol: 0.5 }), ST3("pencil", "2H dashes", "the hole runs front-to-back: hidden in the left view"), ST3("pencil", "dimensions", "check every line has a partner in two views")],
+  notes: ["READ THE TWO GIVEN VIEWS TOGETHER", "EVERY POINT IN THE NEW VIEW COMES FROM TWO PROJECTORS", "HOLE SEEN AS A CIRCLE ONLY ALONG ITS AXIS"] }));
+JOBS.push(orthoJob({ id: "misstv", title: "MISSING VIEW - TOP VIEW", solid: SOL.notch, given: ["GIVEN: FRONT VIEW AND LEFT VIEW", "FIND: TOP VIEW", "FRONT STEP AND A REAR SLOT"],
+  stepOf: { front: [-1, -1], top: [1, 2], side: [-1, -1], proj: 0, dim: 3 },
+  steps: [ST3("set45", "45° mitre", "depths from the left view down to the top view"), ST3("drafter", "60 × 40", "top view outline and the step line", { v: (C) => 15 * C.res.k, tol: 0.5 }), ST3("drafter", "slot 10 wide, 15 deep", "rear slot is visible from the top"), ST3("pencil", "dimensions", "check alignment")],
+  notes: ["THE STEP (FV) AND THE SLOT (SV) MEET IN THE TOP VIEW", "SLOT THROUGH THE FULL HEIGHT: VISIBLE IN TV", "SLOT BEHIND THE FRONT FACE: HIDDEN IN FV"] }));
+JOBS.push(orthoJob({ id: "bracket", title: "ANGLE BRACKET", solid: SOL.bracket, given: ["BASE 60 X 40 X 10 WITH 2 HOLES DIA 10", "UPRIGHT 60 X 10 X 40 AT THE BACK", "HOLE DIA 14 IN THE UPRIGHT"],
+  stepOf: { front: [0, 1], top: [2, 3], proj: 4, side: [4, 4], dim: 5 },
+  steps: [ST3("drafter", "60 × 40", "front view: upright face with the Ø14 hole", { v: (C) => 14 * C.res.k, tol: 0.5 }), ST3("pencil", "2H dashes", "base holes hidden in FV"), ST3("compass", "2 × Ø10", "top view: base holes visible"), ST3("pencil", "2H dashes", "upright hole hidden in TV"), ST3("set45", "45° mitre", "left view: an L, holes hidden"), ST3("pencil", "dimensions", "notes")],
+  notes: ["BRACKET FOR A CONTACTOR OR A RELAY BASE", "HOLE TOWARDS THE VIEWER: CIRCLE - ACROSS: TWO HIDDEN LINES", "CENTRE LINES FOR EVERY HOLE"] }));
+
+/* ---------- figures ---------- */
+SHEET._mini = function (B) {
+  const s = staticSVG(B.items.filter((i) => i.s >= -1 && i.role !== "note"), B.L, "fig mini"); s.style.cssText = "position:absolute;left:-9999px;width:420px;height:297px"; document.body.appendChild(s);
+  const b = s.querySelector("#drawing").getBBox(); s.remove(); s.style.cssText = ""; s.setAttribute("viewBox", `${b.x - 3} ${b.y - 3} ${b.width + 6} ${b.height + 6}`); return s;
+};
+SHEET.quizFig = function (id) { const m = { views3: 0, hidden: 1, bracket: 4 }; if (m[id] !== undefined) return SHEET._mini(buildJob(m[id], "A4", null)); return staticSVG([], { W: 10, H: 10 }, "fig mini"); };
+SHEET.teachPair = function (j) {
+  const Lp = { W: 120, H: 60 }, w = [], r = [], R = (a, x, y, ww, hh, lt = "A") => a.push(I.line(x, y, x + ww, y, lt, 0, "x"), I.line(x + ww, y, x + ww, y + hh, lt, 0, "x"), I.line(x + ww, y + hh, x, y + hh, lt, 0, "x"), I.line(x, y + hh, x, y, lt, 0, "x"));
+  if (j === "views3" || j === "misstv") { R(w, 20, 32, 30, 20); R(w, 20, 6, 30, 20); R(w, 60, 6, 20, 20); w.push(I.text("TV?", 52, 30, 4, {}, 0, "x")); R(r, 20, 6, 30, 20); R(r, 20, 32, 30, 20); R(r, 60, 6, 20, 20); }
+  if (j === "hidden") { R(w, 30, 10, 50, 40); w.push(I.line(50, 10, 50, 50, "A", 0, "x"), I.line(62, 10, 62, 50, "A", 0, "x")); R(r, 30, 10, 50, 40); r.push(I.line(50, 10, 50, 50, "F", 0, "x"), I.line(62, 10, 62, 50, "F", 0, "x")); }
+  if (j === "misssv" || j === "bracket") { R(w, 40, 10, 40, 40); w.push(I.circle(60, 30, 8, "A", 0, "x")); R(r, 40, 10, 40, 40); r.push(I.line(52, 10, 52, 50, "F", 0, "x"), I.line(68, 10, 68, 50, "F", 0, "x")); }
+  return [staticSVG(w, Lp, "mini"), staticSVG(r, Lp, "mini")];
+};
+/* ---------- 3D: exact box-cell mesh + dark hole cylinders; snap to FV / TV / LSV ---------- */
+SHEET.scene3D = function (job, ctx) {
+  const { THREE, scene, cam, target, extras, ST } = ctx, sp = SOL[{ views3: "lblock", hidden: "hidden", misssv: "rib", misstv: "notch", bracket: "bracket" }[job]], S = mkSolid(sp);
+  const xs = [...new Set([...S.boxes, ...S.cuts].flatMap((b) => [b[0], b[1]]))].sort((a, b) => a - b), ys = [...new Set([...S.boxes, ...S.cuts].flatMap((b) => [b[2], b[3]]))].sort((a, b) => a - b), zs = [...new Set([...S.boxes, ...S.cuts].flatMap((b) => [b[4], b[5]]))].sort((a, b) => a - b);
+  const S0 = { boxes: S.boxes, cuts: S.cuts, holes: [] }, cell = (i, j, l) => i >= 0 && j >= 0 && l >= 0 && i < xs.length - 1 && j < ys.length - 1 && l < zs.length - 1 && in3(S0, [(xs[i] + xs[i + 1]) / 2, (ys[j] + ys[j + 1]) / 2, (zs[l] + zs[l + 1]) / 2]);
+  const pos = [], T3 = (x, y, z) => [x, z, -y];
+  const quad = (a, b, c, d) => pos.push(...T3(...a), ...T3(...b), ...T3(...c), ...T3(...a), ...T3(...c), ...T3(...d));
+  for (let i = 0; i < xs.length - 1; i++) for (let j = 0; j < ys.length - 1; j++) for (let l = 0; l < zs.length - 1; l++) { if (!cell(i, j, l)) continue; const [x0, x1, y0, y1, z0, z1] = [xs[i], xs[i + 1], ys[j], ys[j + 1], zs[l], zs[l + 1]];
+    if (!cell(i - 1, j, l)) quad([x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0]); if (!cell(i + 1, j, l)) quad([x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [x1, y0, z1]);
+    if (!cell(i, j - 1, l)) quad([x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1]); if (!cell(i, j + 1, l)) quad([x0, y1, z0], [x0, y1, z1], [x1, y1, z1], [x1, y1, z0]);
+    if (!cell(i, j, l - 1)) quad([x0, y0, z0], [x0, y1, z0], [x1, y1, z0], [x1, y0, z0]); if (!cell(i, j, l + 1)) quad([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]); }
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
+  scene.add(new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0xcbd5e1, side: THREE.DoubleSide, flatShading: true })));
+  scene.add(new THREE.LineSegments(new THREE.EdgesGeometry(g, 1), new THREE.LineBasicMaterial({ color: 0x111111 })));
+  for (const h of S.holes) { const m = new THREE.Mesh(new THREE.CylinderGeometry(h.r, h.r, h.hi - h.lo + 0.3, 40), new THREE.MeshBasicMaterial({ color: 0x1f2937 })); const c = hp(h, h.a, h.b, (h.lo + h.hi) / 2); m.position.set(...T3(...c)); if (h.ax === "y") m.rotation.x = Math.PI / 2; if (h.ax === "x") m.rotation.z = Math.PI / 2; scene.add(m); }
+  scene.add(new THREE.GridHelper(300, 15, 0xcccccc, 0xe5e7eb));
+  target.set(S.W / 2, S.H / 2, -S.D / 2); cam.position.set(S.W / 2 - 140, S.H + 110, 170);
+  const lab = { en: ["Front", "Top", "Left side", "Free"], hi: ["सामने से", "ऊपर से", "बाईं ओर से", "मुक्त"], ml: ["മുന്നിൽ നിന്ന്", "മുകളിൽ നിന്ന്", "ഇടത് വശം", "സ്വതന്ത്രം"] }[ST.lang];
+  extras.innerHTML = `<div class="btnrow">${lab.map((t, i) => `<button class="btn" id="v3_${i}">${t}</button>`).join("")}</div>`;
+  const dirs = [[0, 0, 1], [0, 1, 0.0001], [-1, 0, 0], [-1, 0.8, 1.2]]; dirs.forEach((d, i) => { document.getElementById("v3_" + i).onclick = () => { const v = new THREE.Vector3(...d).normalize().multiplyScalar(260); cam.position.copy(target.clone().add(v)); }; });
+};
+/* ---------- self-tests ---------- */
+const shiftD = (e, f) => e.setAttribute("d", e.getAttribute("d").replace(/(-?\d*\.?\d+) (-?\d*\.?\d+)/g, (m0, x, y) => f(+x, +y).map((v) => v.toFixed(3)).join(" ")));
+const inView = (s, v, r) => [...s.querySelectorAll(`[data-view="${v}"][data-role="${r}"]`)];
+SHEET.selfTests = [
+  { name: "Hidden hole lines left out of the front view", job: 1, rule: "ortho", mut: (s) => inView(s, "front", "hid").forEach((e) => e.remove()) },
+  { name: "Hidden edge drawn as a visible line", job: 1, rule: "ortho", mut: (s) => { const e = inView(s, "side", "hid")[0]; e.setAttribute("data-lt", "A"); e.removeAttribute("stroke-dasharray"); } },
+  { name: "Left view drawn 0.5 mm out of line with the front view", job: 2, rule: "ortho", mut: (s) => [...s.querySelectorAll('[data-view="side"]')].forEach((e) => { if (e.getAttribute("data-role") !== "ctr") shiftD(e, (x, y) => [x, y + 0.5]); }) },
+  { name: "Slot line missing in the top view", job: 3, rule: "ortho", mut: (s) => { const L = inView(s, "top", "vis").filter((e) => { const l = V.h.lineOf(e); return l && Math.abs(l.x1 - l.x2) < 1e-6; }); L.slice(-1)[0].remove(); } },
+  { name: "Extra wrong line in the top view", job: 4, rule: "ortho", mut: (s) => { const e = inView(s, "top", "vis")[0], l = V.h.lineOf(e), n = e.cloneNode(); n.setAttribute("d", `M${l.x1} ${l.y1 + 6}L${l.x2} ${l.y2 + 6}`); e.parentNode.appendChild(n); } },
+  { name: "Top view placed above instead of below (shifted)", job: 0, rule: "ortho", mut: (s) => [...s.querySelectorAll('[data-view="top"]')].forEach((e) => shiftD(e, (x, y) => [x, y - 3])) },
+  { name: "Note pushed outside the drawing zone", job: 0, rule: "zone", mut: (s) => shiftD([...s.querySelectorAll('[data-role="note"]')].pop(), (x, y) => [x, y + 80]) }
+];
+/* CORE I18N – shared UI strings (EN / HI / ML) */
+const CORE_I18N = {
+ "en": {
+  "ui": {
+   "theme": "Theme",
+   "textSize": "Text size",
+   "instructor": "Instructor",
+   "validator": "Validator",
+   "resetProgress": "Reset progress",
+   "fit": "Fit",
+   "finalView": "Final View",
+   "exitFinal": "Exit Final View",
+   "hint": "Hint",
+   "step": "Step",
+   "why": "Why?",
+   "tool": "Tool",
+   "pencil": "Pencil",
+   "tabs": {
+    "see": "See",
+    "steps": "Steps",
+    "dims": "Dimensions",
+    "d3": "3D",
+    "quiz": "Quiz",
+    "sheet": "Worksheet",
+    "teach": "Teach"
+   },
+   "levels": [
+    "1 · Guided",
+    "2 · Hints",
+    "3 · Exam"
+   ],
+   "locked": "Finish the previous level first",
+   "drawAlong": "Draw-Along – pause after each step",
+   "nowDraw": "Now draw this on your sheet →",
+   "done": "Done ✓",
+   "measure": "Measure {what}. It should be {v} mm (±{tol}). Correct?",
+   "yes": "Yes",
+   "noShow": "No → show how",
+   "complete": "Construction complete ✓",
+   "examMode": "Exam mode – given data only. Draw the whole job on paper, then reveal the answer.",
+   "startTimer": "Start 20-min timer",
+   "reveal": "Reveal answer",
+   "timeUp": "Time up – reveal the answer and self-check.",
+   "hintMode": "Hint mode – key dimensions only. Tap 💡 Hint to see the step.",
+   "ttsMissing": "{lang} voice not installed on this device – text shown below. Android: install Malayalam/Hindi in Speech Services by Google. Windows: open this page in Microsoft Edge.",
+   "langName": "English",
+   "d3show": "Show 3D",
+   "d3loading": "Loading 3D…",
+   "d3fail": "3D not available – 2D sheet works fully.",
+   "xray": "X-ray: see the hidden hole",
+   "d3note": "Drag to rotate · pinch / wheel to zoom",
+   "paper": "Paper",
+   "printWorksheet": "Print worksheet (given data)",
+   "printAnswer": "Print answer (final view)",
+   "printRubric": "Print marking rubric",
+   "photoTitle": "Photo self-check (stays on this device)",
+   "photoHelp": "Take a photo of your finished sheet, then tap the 4 frame corners: top-left → top-right → bottom-right → bottom-left.",
+   "opacity": "Answer overlay",
+   "blink": "Blink",
+   "resetCorners": "Tap corners again",
+   "selfTitle": "Self-checklist",
+   "score": "Self-score",
+   "outOf": "out of",
+   "selfItems": [
+    "Lines and curves pass through all construction points",
+    "Dimensions are correct",
+    "Thick : thin darkness is 2 : 1",
+    "Lettering heights are correct",
+    "Title block is complete"
+   ],
+   "rubricTitle": "Instructor marking rubric (out of 20)",
+   "rubric": [
+    [
+     "Projection & alignment",
+     4
+    ],
+    [
+     "Correct visible / hidden lines",
+     4
+    ],
+    [
+     "Line types & 2 : 1 darkness",
+     3
+    ],
+    [
+     "Construction accuracy",
+     3
+    ],
+    [
+     "Dimensioning",
+     3
+    ],
+    [
+     "Lettering",
+     1
+    ],
+    [
+     "Title block & layout",
+     2
+    ]
+   ],
+   "rubricNote": "Trainee marks first; instructor countersigns.",
+   "trainee": "Trainee",
+   "instructorSign": "Instructor",
+   "marks": "Marks",
+   "quizScore": "Score",
+   "quizRetry": "Try again",
+   "teachScript": "60-second demonstration",
+   "mistakes": "3 common trainee mistakes",
+   "wrong": "WRONG",
+   "right": "RIGHT",
+   "seeStart": "Start the steps ▶",
+   "givenData": "Given data",
+   "tableHead": [
+    "#",
+    "Action",
+    "Measure",
+    "Formula / rule",
+    "Pencil"
+   ],
+   "boardW": "Board width W (mm)",
+   "boardH": "Board height H (mm)",
+   "chosenScale": "Chosen scale",
+   "scaleWhy": "largest standard scale that fits the drawing area",
+   "valTitle": "Validator – reads the finished SVG and checks it against BIS rules",
+   "rule": "Rule",
+   "result": "Result",
+   "value": "Measured",
+   "brokenTests": "Self-test of the checker (deliberately broken drawings must FAIL)",
+   "expectFail": "expected FAIL",
+   "allPass": "All rules PASS",
+   "errors": "Drawing has {n} error(s) – Final View and Print are blocked. Open the Validator (V).",
+   "close": "Close",
+   "pass": "PASS",
+   "fail": "FAIL",
+   "scaleLbl": "Scale",
+   "jobScale": "Scale on sheet",
+   "examTimer": "Time left",
+   "confirmReset": "Clear all progress for Sheet {sheet}?"
+  },
+  "tools": {
+   "board": "Drawing board & clips",
+   "drafter": "Mini-drafter",
+   "set45": "45° set square",
+   "set3060": "30°–60° set square", "protractor": "Protractor",
+   "compass": "Compass",
+   "divider": "Divider",
+   "curve": "French curve",
+   "scale": "Scale (ruler)",
+   "pencil": "Pencil",
+   "eraser": "Eraser + shield"
+  }
+ },
+ "hi": {
+  "ui": {
+   "theme": "थीम",
+   "textSize": "अक्षर का आकार",
+   "instructor": "इंस्ट्रक्टर",
+   "validator": "Validator",
+   "resetProgress": "प्रगति हटाएँ",
+   "fit": "Fit",
+   "finalView": "Final View",
+   "exitFinal": "Final View बंद",
+   "hint": "संकेत",
+   "step": "स्टेप",
+   "why": "क्यों?",
+   "tool": "औज़ार",
+   "pencil": "पेंसिल",
+   "tabs": {
+    "see": "देखें",
+    "steps": "स्टेप्स",
+    "dims": "माप",
+    "d3": "3D",
+    "quiz": "क्विज़",
+    "sheet": "वर्कशीट",
+    "teach": "पढ़ाएँ"
+   },
+   "levels": [
+    "1 · साथ में",
+    "2 · संकेत",
+    "3 · परीक्षा"
+   ],
+   "locked": "पहले पिछला लेवल पूरा करें",
+   "drawAlong": "साथ-साथ ड्रॉ करें – हर स्टेप के बाद रुकें",
+   "nowDraw": "अब इसे अपनी शीट पर बनाइए →",
+   "done": "हो गया ✓",
+   "measure": "{what} नापिए। यह {v} mm (±{tol}) होना चाहिए। सही है?",
+   "yes": "हाँ",
+   "noShow": "नहीं → कैसे, दिखाओ",
+   "complete": "Construction पूरा ✓",
+   "examMode": "परीक्षा मोड – सिर्फ़ दिया गया डेटा। पूरा job कागज़ पर बनाइए, फिर उत्तर देखिए।",
+   "startTimer": "20 मिनट टाइमर शुरू",
+   "reveal": "उत्तर दिखाएँ",
+   "timeUp": "समय पूरा – उत्तर देखें और खुद जाँचें।",
+   "hintMode": "संकेत मोड – सिर्फ़ मुख्य माप। स्टेप देखने के लिए 💡 संकेत दबाएँ।",
+   "ttsMissing": "इस डिवाइस में {lang} आवाज़ इंस्टॉल नहीं है – नीचे टेक्स्ट पढ़ें। Android: Speech Services by Google में हिन्दी आवाज़ इंस्टॉल करें। Windows: यह पेज Microsoft Edge में खोलें।",
+   "langName": "हिन्दी",
+   "d3show": "3D दिखाएँ",
+   "d3loading": "3D लोड हो रहा है…",
+   "d3fail": "3D उपलब्ध नहीं – 2D शीट पूरी तरह काम करती है।",
+   "xray": "X-ray: छिपा hole देखें",
+   "d3note": "घुमाने के लिए खींचें · ज़ूम के लिए pinch / wheel",
+   "paper": "कागज़",
+   "printWorksheet": "वर्कशीट प्रिंट (दिया गया डेटा)",
+   "printAnswer": "उत्तर प्रिंट (Final View)",
+   "printRubric": "अंक-तालिका प्रिंट",
+   "photoTitle": "फ़ोटो से खुद जाँचें (फ़ोटो इसी डिवाइस में रहती है)",
+   "photoHelp": "पूरी शीट की फ़ोटो लें, फिर frame के 4 कोने टैप करें: ऊपर-बाएँ → ऊपर-दाएँ → नीचे-दाएँ → नीचे-बाएँ।",
+   "opacity": "उत्तर की परत",
+   "blink": "ब्लिंक",
+   "resetCorners": "कोने फिर से टैप करें",
+   "selfTitle": "खुद की जाँच सूची",
+   "score": "खुद के अंक",
+   "outOf": "में से",
+   "selfItems": [
+    "लाइनें और curves सभी construction points से गुज़रते हैं",
+    "Dimensions सही हैं",
+    "मोटी : पतली लाइन का गहरापन 2 : 1",
+    "अक्षरों की ऊँचाई सही",
+    "Title block पूरा भरा"
+   ],
+   "rubricTitle": "इंस्ट्रक्टर अंक-तालिका (20 में से)",
+   "rubric": [
+    [
+     "Projection और alignment",
+     4
+    ],
+    [
+     "सही visible / hidden लाइनें",
+     4
+    ],
+    [
+     "लाइन के प्रकार और 2 : 1 गहरापन",
+     3
+    ],
+    [
+     "Construction की शुद्धता",
+     3
+    ],
+    [
+     "Dimensioning",
+     3
+    ],
+    [
+     "Lettering",
+     1
+    ],
+    [
+     "Title block और layout",
+     2
+    ]
+   ],
+   "rubricNote": "पहले ट्रेनी खुद अंक दे; फिर इंस्ट्रक्टर हस्ताक्षर करे।",
+   "trainee": "ट्रेनी",
+   "instructorSign": "इंस्ट्रक्टर",
+   "marks": "अंक",
+   "quizScore": "स्कोर",
+   "quizRetry": "फिर से करें",
+   "teachScript": "60 सेकंड का प्रदर्शन",
+   "mistakes": "ट्रेनी की 3 आम गलतियाँ",
+   "wrong": "गलत",
+   "right": "सही",
+   "seeStart": "स्टेप्स शुरू करें ▶",
+   "givenData": "दिया गया डेटा",
+   "tableHead": [
+    "#",
+    "काम",
+    "माप",
+    "फ़ॉर्मूला / नियम",
+    "पेंसिल"
+   ],
+   "boardW": "बोर्ड की चौड़ाई W (mm)",
+   "boardH": "बोर्ड की ऊँचाई H (mm)",
+   "chosenScale": "चुना गया scale",
+   "scaleWhy": "drawing area में फिट होने वाला सबसे बड़ा standard scale",
+   "valTitle": "Validator – बनी हुई SVG पढ़कर BIS नियमों से जाँचता है",
+   "rule": "नियम",
+   "result": "परिणाम",
+   "value": "नापा गया",
+   "brokenTests": "Checker की खुद जाँच (जानबूझकर गलत ड्रॉइंग FAIL होनी चाहिए)",
+   "expectFail": "FAIL अपेक्षित",
+   "allPass": "सभी नियम PASS",
+   "errors": "ड्रॉइंग में {n} गलती – Final View और Print बंद। Validator (V) खोलें।",
+   "close": "बंद करें",
+   "pass": "PASS",
+   "fail": "FAIL",
+   "scaleLbl": "Scale",
+   "jobScale": "शीट पर scale",
+   "examTimer": "बचा समय",
+   "confirmReset": "Sheet {sheet} की सारी प्रगति हटाएँ?"
+  },
+  "tools": {
+   "board": "ड्रॉइंग बोर्ड और क्लिप",
+   "drafter": "मिनी-ड्राफ्टर",
+   "set45": "45° सेट स्क्वेयर",
+   "set3060": "30°–60° सेट स्क्वेयर", "protractor": "चाँदा (Protractor)",
+   "compass": "कम्पास",
+   "divider": "डिवाइडर",
+   "curve": "फ्रेंच कर्व",
+   "scale": "स्केल",
+   "pencil": "पेंसिल",
+   "eraser": "रबर + शील्ड"
+  }
+ },
+ "ml": {
+  "ui": {
+   "theme": "തീം",
+   "textSize": "അക്ഷര വലിപ്പം",
+   "instructor": "ഇൻസ്ട്രക്ടർ",
+   "validator": "Validator",
+   "resetProgress": "പുരോഗതി മായ്ക്കുക",
+   "fit": "Fit",
+   "finalView": "Final View",
+   "exitFinal": "Final View അടയ്ക്കുക",
+   "hint": "സൂചന",
+   "step": "ഘട്ടം",
+   "why": "എന്തിന്?",
+   "tool": "ഉപകരണം",
+   "pencil": "പെൻസിൽ",
+   "tabs": {
+    "see": "കാണുക",
+    "steps": "ഘട്ടങ്ങൾ",
+    "dims": "അളവുകൾ",
+    "d3": "3D",
+    "quiz": "ക്വിസ്",
+    "sheet": "വർക്ക്ഷീറ്റ്",
+    "teach": "പഠിപ്പിക്കുക"
+   },
+   "levels": [
+    "1 · കൂടെ",
+    "2 · സൂചന",
+    "3 · പരീക്ഷ"
+   ],
+   "locked": "ആദ്യം മുൻ ലെവൽ പൂർത്തിയാക്കുക",
+   "drawAlong": "കൂടെ വരയ്ക്കുക – ഓരോ ഘട്ടത്തിനു ശേഷവും നിർത്തും",
+   "nowDraw": "ഇനി ഇത് നിങ്ങളുടെ ഷീറ്റിൽ വരയ്ക്കൂ →",
+   "done": "കഴിഞ്ഞു ✓",
+   "measure": "{what} അളക്കൂ. അത് {v} mm (±{tol}) ആയിരിക്കണം. ശരിയാണോ?",
+   "yes": "അതെ",
+   "noShow": "അല്ല → എങ്ങനെ എന്ന് കാണിക്കൂ",
+   "complete": "Construction പൂർത്തിയായി ✓",
+   "examMode": "പരീക്ഷാ മോഡ് – തന്ന ഡേറ്റ മാത്രം. മുഴുവൻ job പേപ്പറിൽ വരച്ചിട്ട് ഉത്തരം കാണുക.",
+   "startTimer": "20 മിനിറ്റ് ടൈമർ തുടങ്ങുക",
+   "reveal": "ഉത്തരം കാണിക്കുക",
+   "timeUp": "സമയം കഴിഞ്ഞു – ഉത്തരം കണ്ട് സ്വയം പരിശോധിക്കുക.",
+   "hintMode": "സൂചന മോഡ് – പ്രധാന അളവുകൾ മാത്രം. ഘട്ടം കാണാൻ 💡 സൂചന അമർത്തുക.",
+   "ttsMissing": "ഈ ഉപകരണത്തിൽ {lang} ശബ്ദം ഇൻസ്റ്റാൾ ചെയ്തിട്ടില്ല – താഴെയുള്ള ടെക്സ്റ്റ് വായിക്കുക. Android: Speech Services by Google-ൽ മലയാളം ശബ്ദം ഇൻസ്റ്റാൾ ചെയ്യുക. Windows: ഈ പേജ് Microsoft Edge-ൽ തുറക്കുക.",
+   "langName": "മലയാളം",
+   "d3show": "3D കാണിക്കുക",
+   "d3loading": "3D ലോഡ് ചെയ്യുന്നു…",
+   "d3fail": "3D ലഭ്യമല്ല – 2D ഷീറ്റ് പൂർണ്ണമായി പ്രവർത്തിക്കും.",
+   "xray": "X-ray: മറഞ്ഞ hole കാണുക",
+   "d3note": "തിരിക്കാൻ വലിക്കുക · സൂം ചെയ്യാൻ pinch / wheel",
+   "paper": "പേപ്പർ",
+   "printWorksheet": "വർക്ക്ഷീറ്റ് പ്രിന്റ് (തന്ന ഡേറ്റ)",
+   "printAnswer": "ഉത്തരം പ്രിന്റ് (Final View)",
+   "printRubric": "മാർക്ക് പട്ടിക പ്രിന്റ്",
+   "photoTitle": "ഫോട്ടോ വെച്ച് സ്വയം പരിശോധന (ഫോട്ടോ ഈ ഉപകരണത്തിൽ മാത്രം)",
+   "photoHelp": "പൂർത്തിയായ ഷീറ്റിന്റെ ഫോട്ടോ എടുത്ത് frame-ന്റെ 4 മൂലകൾ ടാപ്പ് ചെയ്യുക: മുകൾ-ഇടത് → മുകൾ-വലത് → താഴെ-വലത് → താഴെ-ഇടത്.",
+   "opacity": "ഉത്തരത്തിന്റെ പാളി",
+   "blink": "മിന്നുക",
+   "resetCorners": "മൂലകൾ വീണ്ടും ടാപ്പ് ചെയ്യുക",
+   "selfTitle": "സ്വയം പരിശോധനാ പട്ടിക",
+   "score": "സ്വന്തം മാർക്ക്",
+   "outOf": "ൽ",
+   "selfItems": [
+    "വരകളും curves-ഉം എല്ലാ construction points-ലൂടെയും പോകുന്നു",
+    "Dimensions ശരിയാണ്",
+    "കനമുള്ള : നേർത്ത വരയുടെ കടുപ്പം 2 : 1",
+    "അക്ഷരങ്ങളുടെ ഉയരം ശരി",
+    "Title block പൂർണ്ണം"
+   ],
+   "rubricTitle": "ഇൻസ്ട്രക്ടർ മാർക്ക് പട്ടിക (20-ൽ)",
+   "rubric": [
+    [
+     "Projection, alignment",
+     4
+    ],
+    [
+     "ശരിയായ visible / hidden വരകൾ",
+     4
+    ],
+    [
+     "വരയുടെ തരം, 2 : 1 കടുപ്പം",
+     3
+    ],
+    [
+     "Construction കൃത്യത",
+     3
+    ],
+    [
+     "Dimensioning",
+     3
+    ],
+    [
+     "Lettering",
+     1
+    ],
+    [
+     "Title block, layout",
+     2
+    ]
+   ],
+   "rubricNote": "ആദ്യം ട്രെയിനി സ്വയം മാർക്കിടുക; പിന്നെ ഇൻസ്ട്രക്ടർ ഒപ്പിടുക.",
+   "trainee": "ട്രെയിനി",
+   "instructorSign": "ഇൻസ്ട്രക്ടർ",
+   "marks": "മാർക്ക്",
+   "quizScore": "സ്കോർ",
+   "quizRetry": "വീണ്ടും ശ്രമിക്കുക",
+   "teachScript": "60 സെക്കൻഡ് ഡെമോൺസ്ട്രേഷൻ",
+   "mistakes": "ട്രെയിനികളുടെ 3 സാധാരണ തെറ്റുകൾ",
+   "wrong": "തെറ്റ്",
+   "right": "ശരി",
+   "seeStart": "ഘട്ടങ്ങൾ തുടങ്ങുക ▶",
+   "givenData": "തന്ന ഡേറ്റ",
+   "tableHead": [
+    "#",
+    "പ്രവൃത്തി",
+    "അളവ്",
+    "ഫോർമുല / നിയമം",
+    "പെൻസിൽ"
+   ],
+   "boardW": "ബോർഡ് വീതി W (mm)",
+   "boardH": "ബോർഡ് ഉയരം H (mm)",
+   "chosenScale": "തിരഞ്ഞെടുത്ത scale",
+   "scaleWhy": "drawing area-യിൽ ഒതുങ്ങുന്ന ഏറ്റവും വലിയ standard scale",
+   "valTitle": "Validator – പൂർത്തിയായ SVG വായിച്ച് BIS നിയമങ്ങളുമായി ഒത്തുനോക്കുന്നു",
+   "rule": "നിയമം",
+   "result": "ഫലം",
+   "value": "അളന്നത്",
+   "brokenTests": "Checker-ന്റെ സ്വയം പരിശോധന (മനഃപൂർവം തെറ്റിച്ച ഡ്രോയിംഗുകൾ FAIL ആകണം)",
+   "expectFail": "FAIL പ്രതീക്ഷിക്കുന്നു",
+   "allPass": "എല്ലാ നിയമങ്ങളും PASS",
+   "errors": "ഡ്രോയിംഗിൽ {n} തെറ്റ് – Final View-ഉം Print-ഉം തടഞ്ഞു. Validator (V) തുറക്കുക.",
+   "close": "അടയ്ക്കുക",
+   "pass": "PASS",
+   "fail": "FAIL",
+   "scaleLbl": "Scale",
+   "jobScale": "ഷീറ്റിലെ scale",
+   "examTimer": "ബാക്കി സമയം",
+   "confirmReset": "Sheet {sheet}-ന്റെ എല്ലാ പുരോഗതിയും മായ്ക്കണോ?"
+  },
+  "tools": {
+   "board": "ഡ്രോയിംഗ് ബോർഡ്, ക്ലിപ്പ്",
+   "drafter": "മിനി-ഡ്രാഫ്റ്റർ",
+   "set45": "45° സെറ്റ് സ്ക്വയർ",
+   "set3060": "30°–60° സെറ്റ് സ്ക്വയർ", "protractor": "പ്രൊട്രാക്ടർ",
+   "compass": "കോമ്പസ്",
+   "divider": "ഡിവൈഡർ",
+   "curve": "ഫ്രഞ്ച് കർവ്",
+   "scale": "സ്കെയിൽ",
+   "pencil": "പെൻസിൽ",
+   "eraser": "റബ്ബർ + ഷീൽഡ്"
+  }
+ }
+};
+/* SHEET 07 text – EN / HI / ML */
+const SHEET_I18N = {
+en: { appTitle: "Orthographic Projection of Solids",
+ jobs: {
+  views3: { name: "Three Views of an L-Block", see: "Every panel, bracket and enclosure is made from orthographic views. The fitter reads length and height from the front view, depth from the top or side view.",
+   steps: [["Front view", "Draw the L shape 60 long, 40 high, base 15 thick, upright 20 wide.", "Front view shows length and height.", "front view length (60)"], ["Top view", "Drop projectors down and draw the top view 60 × 40 below the FV.", "1st angle: top view goes BELOW."], ["45° mitre", "Draw a 45° line from the corner between TV and SV.", "It turns the depth of the TV into the width of the SV."], ["Left view", "Project heights across from the FV and depths up from the mitre. Draw the left view on the RIGHT.", "1st angle: left view goes on the right."], ["Dimensions", "Dimension 60, 40, 40 and write the notes.", "Each size once, in the view that shows it best."]],
+   teach: { script: "Hold the L-block: look from the front, from the top and from the left. In 1st angle the object sits between you and the paper, so each view lands on the far side: top view below, left view on the right. Check: FV and TV same length, FV and SV same height.", mistakes: ["Top view drawn above the front view (3rd angle).", "Left view drawn on the left.", "Depth in the SV not equal to the TV."] } },
+  hidden: { name: "Hidden Details", see: "A terminal block has holes and recesses you cannot see from the front – the drawing shows them with dashed hidden lines.",
+   steps: [["FV outline", "Draw the front view 60 × 35.", "Outline first."], ["Hidden in FV", "Add dashed lines for the hole (two vertical) and the back step (one horizontal at 20).", "Edges behind the front face are hidden – type F.", "hole width in FV (16)"], ["Top view", "Draw TV: hole is a full circle, the step is a visible line.", "From the top you see both."], ["Left view", "Draw the left view: the step shows as a notch.", "The step is at the back – it is seen from the side."], ["Hidden in SV", "Add the hidden lines of the hole.", "The hole is inside – hidden from the side."], ["Dimensions", "Dimension and add centre lines and notes.", "Every hole gets centre lines in every view."]],
+   teach: { script: "Hold a block with a hole and a back step. From the front you cannot see either – but the drawing must show them. Dashed lines: hidden edges. If a visible and a hidden line fall on the same place, draw only the visible one.", mistakes: ["Hidden lines left out.", "Hidden line drawn continuous.", "Centre lines missing."] } },
+  misssv: { name: "Missing View: Find the Left View", see: "Exam question type: two views given, draw or choose the third.",
+   steps: [["Mitre and projectors", "Draw the 45° line. Project heights from the FV and depths from the TV.", "Every point of the new view needs two projectors."], ["Outline", "Draw the base 40 × 12 and the rib 40 high.", "The rib runs full depth.", "left view width (40)"], ["Hidden hole", "The hole goes front to back – in the left view it shows as two dashed lines.", "Circle only along the axis."], ["Check", "Dimension; check every line has a partner in the other views.", "No line without a partner."]],
+   teach: { script: "Read the given views together: the FV shows a rib with a circle – a hole going back. The TV shows the rib running front to back with hidden lines – confirms the hole. Now build the side view point by point with projectors.", mistakes: ["Hole drawn as a circle in the left view.", "Rib depth taken from the FV.", "Mitre not at 45°."] } },
+  misstv: { name: "Missing View: Find the Top View", see: "Step-and-slot parts like a cable gland plate: two views given, find the third.",
+   steps: [["Mitre", "Draw the 45° line; bring depths from the left view down.", "TV depth = SV width."], ["Outline and step", "Draw the 60 × 40 outline and the step line 15 from the front.", "The step is seen from the top.", "step depth (15)"], ["Rear slot", "Draw the slot 10 wide and 15 deep at the back.", "The slot runs full height – visible from the top."], ["Check", "Dimension and check alignment.", "FV-TV same length."]],
+   teach: { script: "FV shows the step and a hidden slot; SV shows the step and the slot depth. Combine: in the TV, the step is a line across, the slot is a notch at the back.", mistakes: ["Slot drawn at the front.", "Step line missing.", "Depth measured from the FV."] } },
+  bracket: { name: "Angle Bracket", see: "An angle bracket holds a contactor or relay base on a panel: base holes for screws, a hole in the upright for a cable.",
+   steps: [["Front view", "Draw the upright face 60 × 40 with the Ø14 hole.", "The hole axis points at you – a circle.", "hole diameter (14)"], ["Hidden base holes", "Add dashed lines for the Ø10 base holes.", "They run vertically inside the base."], ["Top view", "Draw the base with two Ø10 circles.", "Seen from the top – visible circles."], ["Hidden in TV", "Upright hole: two dashed lines.", "Its axis lies along the view."], ["Left view", "Draw the L shape; holes hidden.", "Side view shows the L profile."], ["Dimensions", "Dimension and add notes.", "Centre lines for all holes."]],
+   teach: { script: "Turn the bracket in your hand: holes facing you are circles, holes across your view are pairs of dashed lines. Check each hole in all three views.", mistakes: ["Circle drawn where the hole is seen sideways.", "Base holes missing in FV.", "Upright on the wrong side."] } }
+ },
+ quiz: [
+  { f: "views3", q: "In 1st angle projection, the top view is placed…", o: ["below the front view", "above the front view", "left of the front view", "anywhere"], w: "Object between observer and plane." },
+  { q: "In 1st angle projection, the left side view is placed…", o: ["on the right of the FV", "on the left of the FV", "below the TV", "above the FV"], w: "Seen from the left, drawn on the right." },
+  { q: "The front view shows…", o: ["length and height", "length and depth", "depth and height", "only length"], w: "Width and height of the front face." },
+  { q: "The 45° mitre line transfers…", o: ["depth from TV to SV", "height from FV to SV", "length from FV to TV", "angles"], w: "TV depth = SV width." },
+  { f: "hidden", q: "Hidden edges are drawn as…", o: ["thin dashed lines (type F)", "thick continuous", "chain lines", "thin continuous"], w: "IS 10714 / SP 46 line type F." },
+  { q: "If a visible and a hidden line coincide…", o: ["draw the visible line", "draw the hidden line", "draw both", "draw a chain line"], w: "Line precedence." },
+  { q: "A hole whose axis is perpendicular to the view appears as…", o: ["a circle", "two dashed lines", "a square", "a point"], w: "Seen along its axis." },
+  { f: "bracket", q: "The base holes of this bracket appear in the front view as…", o: ["dashed lines", "circles", "nothing", "chain lines only"], w: "Vertical holes inside the base, seen sideways." },
+  { q: "Height in the side view must equal height in…", o: ["the front view", "the top view", "the pictorial", "no view"], w: "FV and SV share heights." },
+  { q: "Symbol of 1st angle projection shows the cone's circles…", o: ["on the right of the side view", "on the left", "above", "not shown"], w: "IS 15021 / SP 46 symbol." }
+ ] },
+hi: { appTitle: "Solids का Orthographic Projection",
+ jobs: {
+  views3: { name: "L-Block के तीन Views", see: "हर panel, bracket और enclosure orthographic views से बनता है। Fitter लंबाई-ऊँचाई front view से और गहराई top या side view से पढ़ता है।",
+   steps: [["Front view", "L आकार: लंबाई 60, ऊँचाई 40, base 15 मोटा, upright 20 चौड़ा।", "Front view लंबाई और ऊँचाई दिखाता है।", "front view लंबाई (60)"], ["Top view", "Projectors नीचे लाकर FV के नीचे 60 × 40 top view।", "1st angle: top view नीचे।"], ["45° mitre", "TV और SV के बीच कोने से 45° लाइन।", "TV की गहराई को SV की चौड़ाई बनाती है।"], ["Left view", "FV से ऊँचाई और mitre से गहराई लाएँ। Left view दाईं ओर।", "1st angle: left view दाईं ओर।"], ["Dimensions", "60, 40, 40 और notes।", "हर माप एक बार, सबसे साफ़ view में।"]],
+   teach: { script: "L-block हाथ में लेकर सामने, ऊपर और बाएँ से देखिए। 1st angle में object आपके और काग़ज़ के बीच है, इसलिए हर view दूसरी तरफ़ आता है: top view नीचे, left view दाईं ओर। जाँचें: FV-TV लंबाई बराबर, FV-SV ऊँचाई बराबर।", mistakes: ["Top view front view के ऊपर (3rd angle)।", "Left view बाईं ओर।", "SV की गहराई TV से अलग।"] } },
+  hidden: { name: "Hidden Details", see: "Terminal block में holes और recesses सामने से नहीं दिखते – drawing उन्हें dashed hidden lines से दिखाती है।",
+   steps: [["FV outline", "60 × 35 front view।", "पहले outline।"], ["FV में hidden", "Hole की दो vertical और पीछे के step की 20 पर एक horizontal dashed लाइन।", "Front face के पीछे के edges hidden – type F।", "FV में hole चौड़ाई (16)"], ["Top view", "TV: hole पूरा circle, step एक दिखने वाली लाइन।", "ऊपर से दोनों दिखते हैं।"], ["Left view", "Left view: step एक notch जैसा।", "Step पीछे है – बगल से दिखता है।"], ["SV में hidden", "Hole की hidden lines।", "Hole अंदर है – बगल से छिपा।"], ["Dimensions", "Dimension, centre lines, notes।", "हर hole की हर view में centre lines।"]],
+   teach: { script: "Hole और पीछे step वाला block पकड़िए। सामने से दोनों नहीं दिखते – पर drawing में दिखाने हैं। Dashed लाइनें: hidden edges। दिखने वाली और hidden लाइन एक जगह हों तो सिर्फ़ दिखने वाली।", mistakes: ["Hidden lines छोड़ दीं।", "Hidden line continuous।", "Centre lines नहीं।"] } },
+  misssv: { name: "Missing View: Left view निकालें", see: "Exam का सवाल: दो views दिए, तीसरा बनाएँ या चुनें।",
+   steps: [["Mitre और projectors", "45° लाइन। FV से ऊँचाई, TV से गहराई।", "नए view के हर point को दो projectors चाहिए।"], ["Outline", "Base 40 × 12 और rib 40 ऊँचा।", "Rib पूरी गहराई में।", "left view चौड़ाई (40)"], ["Hidden hole", "Hole आगे से पीछे – left view में दो dashed लाइनें।", "Circle सिर्फ़ axis की दिशा में।"], ["जाँच", "Dimension; हर लाइन का दूसरे views में साथी।", "बिना साथी कोई लाइन नहीं।"]],
+   teach: { script: "दिए views साथ पढ़िए: FV में rib और circle – पीछे जाता hole। TV में rib आगे-पीछे और hidden lines – hole पक्का। अब projectors से side view point-दर-point बनाइए।", mistakes: ["Left view में hole circle बनाया।", "Rib की गहराई FV से ली।", "Mitre 45° नहीं।"] } },
+  misstv: { name: "Missing View: Top view निकालें", see: "Cable gland plate जैसे step-और-slot पुर्ज़े: दो views दिए, तीसरा निकालें।",
+   steps: [["Mitre", "45° लाइन; left view से गहराई नीचे लाएँ।", "TV गहराई = SV चौड़ाई।"], ["Outline और step", "60 × 40 outline और सामने से 15 पर step लाइन।", "Step ऊपर से दिखता है।", "step गहराई (15)"], ["पीछे का slot", "पीछे 10 चौड़ा, 15 गहरा slot।", "Slot पूरी ऊँचाई – ऊपर से दिखता है।"], ["जाँच", "Dimension और alignment।", "FV-TV लंबाई बराबर।"]],
+   teach: { script: "FV में step और hidden slot; SV में step और slot की गहराई। मिलाइए: TV में step एक आर-पार लाइन, slot पीछे एक notch।", mistakes: ["Slot सामने बनाया।", "Step लाइन नहीं।", "गहराई FV से नापी।"] } },
+  bracket: { name: "Angle Bracket", see: "Angle bracket panel पर contactor या relay base पकड़ता है: base में screw holes, upright में cable hole।",
+   steps: [["Front view", "Ø14 hole के साथ 60 × 40 upright face।", "Hole का axis आपकी ओर – circle।", "hole व्यास (14)"], ["Base के hidden holes", "Ø10 base holes की dashed लाइनें।", "ये base में vertical हैं।"], ["Top view", "दो Ø10 circles के साथ base।", "ऊपर से – दिखने वाले circles।"], ["TV में hidden", "Upright hole: दो dashed लाइनें।", "Axis view के साथ-साथ।"], ["Left view", "L आकार; holes hidden।", "Side view L profile।"], ["Dimensions", "Dimension और notes।", "सब holes की centre lines।"]],
+   teach: { script: "Bracket हाथ में घुमाइए: सामने वाले holes circle, आड़े holes dashed लाइनों की जोड़ी। हर hole तीनों views में जाँचिए।", mistakes: ["आड़े hole का circle बनाया।", "FV में base holes नहीं।", "Upright गलत तरफ़।"] } }
+ },
+ quiz: [
+  { q: "1st angle में top view रखा जाता है…", o: ["front view के नीचे", "front view के ऊपर", "बाईं ओर", "कहीं भी"], w: "Object observer और plane के बीच।" },
+  { q: "1st angle में left side view…", o: ["FV के दाईं ओर", "FV के बाईं ओर", "TV के नीचे", "FV के ऊपर"], w: "बाएँ से देखा, दाईं ओर बना।" },
+  { q: "Front view दिखाता है…", o: ["लंबाई और ऊँचाई", "लंबाई और गहराई", "गहराई और ऊँचाई", "सिर्फ़ लंबाई"], w: "Front face की चौड़ाई और ऊँचाई।" },
+  { q: "45° mitre लाइन ले जाती है…", o: ["TV से SV तक गहराई", "FV से SV ऊँचाई", "FV से TV लंबाई", "कोण"], w: "TV गहराई = SV चौड़ाई।" },
+  { q: "Hidden edges बनते हैं…", o: ["पतली dashed (type F)", "मोटी continuous", "chain", "पतली continuous"], w: "IS 10714 / SP 46 type F।" },
+  { q: "दिखने वाली और hidden लाइन एक जगह हों तो…", o: ["दिखने वाली बनाएँ", "hidden बनाएँ", "दोनों", "chain"], w: "Line precedence।" },
+  { q: "View के लंबवत axis वाला hole दिखता है…", o: ["circle", "दो dashed लाइनें", "square", "point"], w: "Axis की दिशा से।" },
+  { q: "इस bracket के base holes front view में…", o: ["dashed लाइनें", "circles", "कुछ नहीं", "सिर्फ़ chain"], w: "Base में vertical, बगल से।" },
+  { q: "Side view की ऊँचाई बराबर होती है…", o: ["front view के", "top view के", "pictorial के", "किसी के नहीं"], w: "FV और SV की ऊँचाई एक।" },
+  { q: "1st angle symbol में cone के circles…", o: ["side view के दाईं ओर", "बाईं ओर", "ऊपर", "नहीं दिखते"], w: "IS 15021 / SP 46 symbol।" }
+ ] },
+ml: { appTitle: "Solids – Orthographic Projection",
+ jobs: {
+  views3: { name: "L-Block-ന്റെ മൂന്ന് Views", see: "എല്ലാ panel-ഉം bracket-ഉം enclosure-ഉം orthographic views-ൽ നിന്നാണ് നിർമ്മിക്കുന്നത്. Fitter നീളവും ഉയരവും front view-ൽ നിന്നും ആഴം top/side view-ൽ നിന്നും വായിക്കുന്നു.",
+   steps: [["Front view", "L ആകൃതി: നീളം 60, ഉയരം 40, base 15 കനം, upright 20 വീതി.", "Front view നീളവും ഉയരവും.", "front view നീളം (60)"], ["Top view", "Projectors താഴേക്ക്, FV-ക്ക് താഴെ 60 × 40 top view.", "1st angle: top view താഴെ."], ["45° mitre", "TV-ക്കും SV-ക്കും ഇടയിലെ മൂലയിൽ നിന്ന് 45° വര.", "TV-യുടെ ആഴം SV-യുടെ വീതിയാക്കുന്നു."], ["Left view", "FV-ൽ നിന്ന് ഉയരം, mitre-ൽ നിന്ന് ആഴം. Left view വലതുവശത്ത്.", "1st angle: left view വലത്ത്."], ["Dimensions", "60, 40, 40, notes.", "ഓരോ അളവും ഒരിക്കൽ, ഏറ്റവും വ്യക്തമായ view-ൽ."]],
+   teach: { script: "L-block കയ്യിലെടുത്ത് മുന്നിൽ, മുകളിൽ, ഇടത് നിന്ന് നോക്കുക. 1st angle-ൽ object നിങ്ങൾക്കും കടലാസിനും ഇടയിൽ – ഓരോ view-ഉം മറുവശത്ത്: top view താഴെ, left view വലത്ത്. പരിശോധിക്കുക: FV-TV നീളം ഒന്ന്, FV-SV ഉയരം ഒന്ന്.", mistakes: ["Top view front view-ന് മുകളിൽ (3rd angle).", "Left view ഇടത്ത്.", "SV ആഴം TV-യിൽ നിന്ന് വ്യത്യസ്തം."] } },
+  hidden: { name: "Hidden Details", see: "Terminal block-ലെ holes, recesses മുന്നിൽ നിന്ന് കാണില്ല – drawing അവയെ dashed hidden lines ആയി കാണിക്കുന്നു.",
+   steps: [["FV outline", "60 × 35 front view.", "ആദ്യം outline."], ["FV-ൽ hidden", "Hole-ന് രണ്ട് vertical, പിന്നിലെ step-ന് 20-ൽ ഒരു horizontal dashed വര.", "Front face-ന് പിന്നിലെ edges hidden – type F.", "FV-ൽ hole വീതി (16)"], ["Top view", "TV: hole മുഴുവൻ circle, step ഒരു കാണുന്ന വര.", "മുകളിൽ നിന്ന് രണ്ടും കാണാം."], ["Left view", "Left view: step ഒരു notch ആയി.", "Step പിന്നിൽ – വശത്ത് നിന്ന് കാണാം."], ["SV-ൽ hidden", "Hole-ന്റെ hidden lines.", "Hole ഉള്ളിൽ – വശത്ത് നിന്ന് മറഞ്ഞത്."], ["Dimensions", "Dimension, centre lines, notes.", "ഓരോ hole-നും എല്ലാ view-ലും centre lines."]],
+   teach: { script: "Hole-ഉം പിന്നിൽ step-ഉം ഉള്ള block പിടിക്കുക. മുന്നിൽ നിന്ന് രണ്ടും കാണില്ല – പക്ഷേ drawing-ൽ കാണിക്കണം. Dashed വരകൾ: hidden edges. കാണുന്നതും hidden-ഉം ഒരിടത്ത് വന്നാൽ കാണുന്നത് മാത്രം.", mistakes: ["Hidden lines വിട്ടുപോയി.", "Hidden line continuous.", "Centre lines ഇല്ല."] } },
+  misssv: { name: "Missing View: Left view കണ്ടെത്തുക", see: "പരീക്ഷാ ചോദ്യം: രണ്ട് views തന്നിട്ടുണ്ട്, മൂന്നാമത്തേത് വരയ്ക്കുക/തിരഞ്ഞെടുക്കുക.",
+   steps: [["Mitre, projectors", "45° വര. FV-ൽ നിന്ന് ഉയരം, TV-ൽ നിന്ന് ആഴം.", "പുതിയ view-ലെ ഓരോ point-നും രണ്ട് projectors."], ["Outline", "Base 40 × 12, rib 40 ഉയരം.", "Rib മുഴുവൻ ആഴത്തിൽ.", "left view വീതി (40)"], ["Hidden hole", "Hole മുന്നിൽ നിന്ന് പിന്നിലേക്ക് – left view-ൽ രണ്ട് dashed വരകൾ.", "Axis ദിശയിൽ മാത്രം circle."], ["പരിശോധന", "Dimension; ഓരോ വരയ്ക്കും മറ്റ് views-ൽ പങ്കാളി.", "പങ്കാളിയില്ലാത്ത വര പാടില്ല."]],
+   teach: { script: "തന്ന views ഒരുമിച്ച് വായിക്കുക: FV-ൽ rib-ഉം circle-ഉം – പിന്നിലേക്കുള്ള hole. TV-ൽ rib മുന്നിൽ നിന്ന് പിന്നിലേക്ക്, hidden lines – hole ഉറപ്പ്. ഇനി projectors കൊണ്ട് side view point-by-point.", mistakes: ["Left view-ൽ hole circle ആയി.", "Rib ആഴം FV-ൽ നിന്ന്.", "Mitre 45° അല്ല."] } },
+  misstv: { name: "Missing View: Top view കണ്ടെത്തുക", see: "Cable gland plate പോലെ step-ഉം slot-ഉം ഉള്ള ഭാഗങ്ങൾ: രണ്ട് views തന്നു, മൂന്നാമത്തേത് കണ്ടെത്തുക.",
+   steps: [["Mitre", "45° വര; left view-ൽ നിന്ന് ആഴം താഴേക്ക്.", "TV ആഴം = SV വീതി."], ["Outline, step", "60 × 40 outline, മുന്നിൽ നിന്ന് 15-ൽ step വര.", "Step മുകളിൽ നിന്ന് കാണാം.", "step ആഴം (15)"], ["പിന്നിലെ slot", "പിന്നിൽ 10 വീതി, 15 ആഴം slot.", "Slot മുഴുവൻ ഉയരം – മുകളിൽ നിന്ന് കാണാം."], ["പരിശോധന", "Dimension, alignment.", "FV-TV നീളം ഒന്ന്."]],
+   teach: { script: "FV-ൽ step-ഉം hidden slot-ഉം; SV-ൽ step-ഉം slot ആഴവും. ചേർക്കുക: TV-ൽ step കുറുകെ ഒരു വര, slot പിന്നിൽ ഒരു notch.", mistakes: ["Slot മുന്നിൽ വരച്ചു.", "Step വര ഇല്ല.", "ആഴം FV-ൽ നിന്ന്."] } },
+  bracket: { name: "Angle Bracket", see: "Angle bracket panel-ൽ contactor/relay base പിടിക്കുന്നു: base-ൽ screw holes, upright-ൽ cable hole.",
+   steps: [["Front view", "Ø14 hole സഹിതം 60 × 40 upright face.", "Hole axis നിങ്ങളുടെ നേരെ – circle.", "hole വ്യാസം (14)"], ["Base hidden holes", "Ø10 base holes-ന് dashed വരകൾ.", "ഇവ base-ൽ vertical."], ["Top view", "രണ്ട് Ø10 circles സഹിതം base.", "മുകളിൽ നിന്ന് – കാണുന്ന circles."], ["TV-ൽ hidden", "Upright hole: രണ്ട് dashed വരകൾ.", "Axis view-ന് സമാന്തരം."], ["Left view", "L ആകൃതി; holes hidden.", "Side view L profile."], ["Dimensions", "Dimension, notes.", "എല്ലാ holes-നും centre lines."]],
+   teach: { script: "Bracket കയ്യിൽ തിരിക്കുക: നേരെയുള്ള holes circle, കുറുകെയുള്ളവ dashed വരകളുടെ ജോടി. ഓരോ hole-ഉം മൂന്ന് views-ലും പരിശോധിക്കുക.", mistakes: ["കുറുകെ hole-ന് circle വരച്ചു.", "FV-ൽ base holes ഇല്ല.", "Upright തെറ്റായ വശത്ത്."] } }
+ },
+ quiz: [
+  { q: "1st angle-ൽ top view വയ്ക്കുന്നത്…", o: ["front view-ന് താഴെ", "front view-ന് മുകളിൽ", "ഇടത്ത്", "എവിടെയും"], w: "Object observer-നും plane-നും ഇടയിൽ." },
+  { q: "1st angle-ൽ left side view…", o: ["FV-ന് വലത്ത്", "FV-ന് ഇടത്ത്", "TV-ക്ക് താഴെ", "FV-ന് മുകളിൽ"], w: "ഇടത്ത് നിന്ന് കണ്ടത് വലത്ത് വരയ്ക്കുന്നു." },
+  { q: "Front view കാണിക്കുന്നത്…", o: ["നീളവും ഉയരവും", "നീളവും ആഴവും", "ആഴവും ഉയരവും", "നീളം മാത്രം"], w: "Front face-ന്റെ വീതിയും ഉയരവും." },
+  { q: "45° mitre വര കൈമാറുന്നത്…", o: ["TV-ൽ നിന്ന് SV-ലേക്ക് ആഴം", "FV-ൽ നിന്ന് SV ഉയരം", "FV-ൽ നിന്ന് TV നീളം", "കോണുകൾ"], w: "TV ആഴം = SV വീതി." },
+  { q: "Hidden edges വരയ്ക്കുന്നത്…", o: ["നേർത്ത dashed (type F)", "കട്ടിയുള്ള continuous", "chain", "നേർത്ത continuous"], w: "IS 10714 / SP 46 type F." },
+  { q: "കാണുന്നതും hidden-ഉം ഒരിടത്ത് വന്നാൽ…", o: ["കാണുന്ന വര", "hidden വര", "രണ്ടും", "chain"], w: "Line precedence." },
+  { q: "View-ന് ലംബമായ axis ഉള്ള hole കാണുന്നത്…", o: ["circle", "രണ്ട് dashed വരകൾ", "square", "point"], w: "Axis ദിശയിൽ നിന്ന്." },
+  { q: "ഈ bracket-ന്റെ base holes front view-ൽ…", o: ["dashed വരകൾ", "circles", "ഒന്നുമില്ല", "chain മാത്രം"], w: "Base-ൽ vertical, വശത്ത് നിന്ന്." },
+  { q: "Side view ഉയരം തുല്യമാകേണ്ടത്…", o: ["front view-ന്", "top view-ന്", "pictorial-ന്", "ഒന്നിനുമല്ല"], w: "FV-യും SV-യും ഉയരം പങ്കിടുന്നു." },
+  { q: "1st angle symbol-ൽ cone-ന്റെ circles…", o: ["side view-ന്റെ വലത്ത്", "ഇടത്ത്", "മുകളിൽ", "കാണിക്കില്ല"], w: "IS 15021 / SP 46 symbol." }
+ ] }
+};
+/* =====================================================================
+   9. VALIDATION ENGINE – reads back the FINAL rendered SVG (path data,
+      stroke attributes, getTotalLength / getBBox) and compares with an
+      independent calculation. Tolerance 0.2 mm unless stated.
+   ===================================================================== */
+const V = (() => {
+  const SHEET_ROLES = new Set(["trim", "construct", "frame", "cm", "tb", "tbl", "tbt", "sym"]);
+  const nums = (d) => (d.match(/-?\d*\.?\d+(?:e-?\d+)?/gi) || []).map(Number);
+  const meta = (el) => { try { return JSON.parse(el.getAttribute("data-m") || "{}"); } catch (e) { return {}; } };
+  const near = (a, b, t = 0.2) => Math.abs(a - b) <= t;
+  function lineOf(el) { const d = el.getAttribute("d"); if (!/^M[^A-Za-z]+L[^A-Za-z]+$/.test(d)) return null; const n = nums(d); return { x1: n[0], y1: n[1], x2: n[2], y2: n[3] }; }
+  function rectOf(el) { const d = el.getAttribute("d"); if (!/^M[^A-Za-z]+H[^A-Za-z]+V[^A-Za-z]+H[^A-Za-z]+Z$/.test(d)) return null; const n = nums(d); return { x: Math.min(n[0], n[2]), y: Math.min(n[1], n[3]), w: Math.abs(n[2] - n[0]), h: Math.abs(n[3] - n[1]) }; }
+  const R = (id, name, pass, val) => ({ id, name, pass: !!pass, val: val === undefined ? "" : String(val) });
+  const isStd = (s) => /^AS SHOWN$/.test(s) || STD_SCALES.some(([a, b]) => s.replace(/\s/g, "") === `${a}:${b}`);
+
+  function run(svg, ctx, only) {
+    const L = ctx.L, out = [], fr = L.frame, tb = L.tb;
+    const all = [...svg.querySelectorAll("#drawing [data-role]")];
+    const by = (r) => all.filter((e) => e.getAttribute("data-role") === r);
+    const want = (id) => !only || only === id;
+
+    if (want("frame")) { const f = by("frame")[0], r = f && rectOf(f);
+      out.push(R("frame", "Frame 20/10/10/10 mm, 0.7 mm, closed (ISO 5457)", r && near(r.x, fr.x) && near(r.y, fr.y) && near(r.w, fr.w) && near(r.h, fr.h) && f.getAttribute("stroke-width") === "0.7",
+        r ? `${r.x},${r.y} ${r.w}×${r.h}` : "missing")); }
+    if (want("cm")) { const cms = by("cm"); let ok = cms.length === 4, v = [];
+      for (const e of cms) { const l = lineOf(e), m = meta(e); if (!l || e.getAttribute("stroke-width") !== "0.7") { ok = false; continue; }
+        const exp = { L: [0, L.H / 2, fr.x + 5, L.H / 2], R: [L.W, L.H / 2, fr.x + fr.w - 5, L.H / 2], T: [L.W / 2, 0, L.W / 2, fr.y + 5], B: [L.W / 2, L.H, L.W / 2, m.clipped ? fr.y + fr.h : fr.y + fr.h - 5] }[m.side];
+        if (!exp || !(near(l.x1, exp[0]) && near(l.y1, exp[1]) && near(l.x2, exp[2]) && near(l.y2, exp[3]))) ok = false; v.push(m.side); }
+      out.push(R("cm", "Centring marks ×4: sheet edge → 5 mm inside frame, 0.7 mm", ok, v.join(""))); }
+    if (want("tb")) { const t = by("tb")[0], r = t && rectOf(t);
+      out.push(R("tb", "Title block 185×65 flush at bottom-right corner", r && near(r.w, 185) && near(r.h, 65) && near(r.x + r.w, fr.x + fr.w) && near(r.y + r.h, fr.y + fr.h),
+        r ? `${r.x},${r.y} ${r.w}×${r.h}` : "missing")); }
+    if (want("tbgrid")) { const ls = by("tbl").map(lineOf).filter(Boolean);
+      const exp = [[tb.x, tb.y + 15, tb.x + 185, tb.y + 15], [tb.x, tb.y + 35, tb.x + 185, tb.y + 35], [tb.x, tb.y + 50, tb.x + 185, tb.y + 50], [tb.x + 135, tb.y + 15, tb.x + 135, tb.y + 65], [tb.x + 65, tb.y + 35, tb.x + 65, tb.y + 65]];
+      const ok = exp.every((e) => ls.some((l) => near(l.x1, e[0]) && near(l.y1, e[1]) && near(l.x2, e[2]) && near(l.y2, e[3])));
+      out.push(R("tbgrid", "Title block rows 15/20/15/15, columns 135|50 and 65|70|50", ok, `${ls.length} lines`)); }
+    if (want("tbfields")) { const strs = by("tbt").map((e) => meta(e).str);
+      const need = ["TITLE", "SHEET NO.", "DRAWN", "CHECKED", "SCALE", "DATE", "FIRST ANGLE PROJECTION", "ALL DIMENSIONS IN mm"];
+      const miss = need.filter((n) => !strs.includes(n));
+      out.push(R("tbfields", "Title block fields + 1st-angle symbol + ALL DIMENSIONS IN mm", !miss.length && by("sym").length >= 5, miss.join(", ") || "complete")); }
+    if (want("scale")) { const st = by("tbt").find((e) => meta(e).tag === "scale"), sv = st ? meta(st).str : "";
+      const notes = all.filter((e) => meta(e).scaleNote).map((e) => meta(e).scaleNote);
+      const ok = isStd(sv) && notes.every((s) => STD_SCALES.some(([a, b]) => a === s[0] && b === s[1])) && (sv !== "AS SHOWN" || notes.length > 0);
+      out.push(R("scale", "Only standard scales (SP 46), shown in title block / view notes", ok, sv + (notes.length ? " · " + notes.map((s) => s.join(":")).join(", ") : ""))); }
+    if (want("zone")) { const bad = [];
+      for (const e of all) { const role = e.getAttribute("data-role"); if (SHEET_ROLES.has(role)) continue;
+        const b = e.getBBox(), sw = parseFloat(e.getAttribute("stroke-width") || 0) / 2;
+        const bb = { x1: b.x - sw, y1: b.y - sw, x2: b.x + b.width + sw, y2: b.y + b.height + sw };
+        const inZ = (Z) => bb.x1 >= Z.x - 0.01 && bb.y1 >= Z.y - 0.01 && bb.x2 <= Z.x + Z.w + 0.01 && bb.y2 <= Z.y + Z.h + 0.01;
+        const inTB = (bb.x1 >= tb.x - 0.01 && bb.y1 >= tb.y - 0.01 && bb.x2 <= tb.x + tb.w + 0.01 && bb.y2 <= tb.y + tb.h + 0.01);
+        if (!(inZ(L.A) || inZ(L.B) || (role === "guide" && inTB))) bad.push(`${role}@${b.x.toFixed(1)},${b.y.toFixed(1)}`); }
+      out.push(R("zone", "Everything inside Zone A / Zone B (5 mm clear of frame and title block)", !bad.length, bad.slice(0, 4).join(" ") || "all inside")); }
+    if (want("lw")) { const bad = [];
+      for (const e of all) { const lt = e.getAttribute("data-lt"), sw = parseFloat(e.getAttribute("stroke-width"));
+        if (lt === "T") { const h = meta(e).h; if (!near(sw, h / 10, 0.001)) bad.push("text " + h); } else if (LW[lt] !== undefined && e.getAttribute("class").indexOf("fillink") < 0 && !near(sw, LW[lt], 0.001)) bad.push(lt + "=" + sw); }
+      out.push(R("lw", "Line widths: thick 0.7 / thin 0.35 (2 : 1); lettering stroke = h/10", !bad.length, bad.slice(0, 4).join(" ") || "ok")); }
+    if (want("cont")) { const bad = all.filter((e) => ["A", "B", "C"].includes(e.getAttribute("data-lt")) && e.getAttribute("stroke-dasharray"));
+      out.push(R("cont", "Visible, thin and construction lines are continuous (no dashes)", !bad.length, bad.length ? bad.length + " dashed" : "ok")); }
+    if (want("dash")) { const bad = [];
+      for (const e of all) { const lt = e.getAttribute("data-lt"); if (!["F", "G", "H", "K"].includes(lt)) continue;
+        const da = e.getAttribute("stroke-dasharray"); if (!da) { bad.push(lt + ":none"); continue; }
+        const p = da.split(/[ ,]+/).map(Number), Lg = e.getTotalLength();
+        if (lt === "F") { const [d, g] = p, n = Math.round((Lg + g) / (d + g)); if (!(((d >= 3 - 1e-6 && d <= 5 + 1e-6) || (n === 1 && near(d, Lg, 0.06))) && g >= 0.7 && g <= 1.3 && near(n * d + (n - 1) * g, Lg, 0.05))) bad.push(`F ${d}/${g} L${Lg.toFixed(2)}`); }
+        else { const per = lt === "K" ? 4 : 2.5, Ld = p[0], n = Math.round((Lg + per) / (Ld + per));
+          if (!(Ld >= 8 - 1e-6 && Ld <= 12 + 1e-6 && near(p[1], 1, 0.3) && near(p[2], 0.5, 0.2) && near(n * Ld + (n - 1) * per, Lg, 0.05))) bad.push(`${lt} ${Ld} L${Lg.toFixed(2)}`); } }
+      out.push(R("dash", "Dash patterns: hidden 4/1, chain 8–12/1/0.5/1; start & end with a dash", !bad.length, bad.slice(0, 3).join(" ") || "ok")); }
+    if (want("centre")) { const holes = all.filter((e) => e.getAttribute("data-role") === "hole" || meta(e).ctr);
+      const ctr = by("ctr").map((e) => ({ e, l: lineOf(e), m: meta(e), view: e.getAttribute("data-view") })); const bad = [];
+      for (const h of holes) { const m = meta(h), view = h.getAttribute("data-view"); const b = h.getBBox(); const r = b.width / 2, cx = b.x + r, cy = b.y + r;
+        const hz = ctr.find((c) => c.l && c.view === view && near(c.l.y1, cy, 0.1) && near(c.l.y2, cy, 0.1) && near((c.l.x1 + c.l.x2) / 2, cx, 0.1));
+        const vt = ctr.find((c) => c.l && c.view === view && near(c.l.x1, cx, 0.1) && near(c.l.x2, cx, 0.1) && near((c.l.y1 + c.l.y2) / 2, cy, 0.1));
+        if (!hz || !vt) { bad.push(`Ø${(2 * r).toFixed(1)} missing`); continue; }
+        for (const c of [hz, vt]) { const half = Math.hypot(c.l.x2 - c.l.x1, c.l.y2 - c.l.y1) / 2, e = half - r;
+          if (e < 2 - 0.05 || e > 5 + 0.05) bad.push(`overrun ${e.toFixed(2)}`);
+          const da = c.e.getAttribute("stroke-dasharray");
+          if (!da) { if (2 * r > 16) bad.push(`Ø${(2 * r).toFixed(0)} continuous`); }
+          else { const Ld = +da.split(/[ ,]+/)[0], per = Ld + 2.5, off = parseFloat(c.e.getAttribute("stroke-dashoffset") || 0);
+            const pos = (((half + off) % per) + per) % per; if (!(pos >= 0.5 && pos <= Ld - 0.5)) bad.push("crosses at a gap"); } } }
+      out.push(R("centre", "Every hole: 2 centre lines crossing at long dashes (thin continuous if drawn Ø ≤ 16), overrun 2–5 mm", !bad.length, bad.slice(0, 3).join(" ") || `${holes.length} hole(s) ok`)); }
+    if (want("arrow")) { const bad = []; const ar = by("arrow");
+      for (const a of ar) { const n = nums(a.getAttribute("d")); const tip = [n[0], n[1]], p1 = [n[2], n[3]], p2 = [n[4], n[5]];
+        const mid = [(p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2], len = Math.hypot(tip[0] - mid[0], tip[1] - mid[1]), w = Math.hypot(p1[0] - p2[0], p1[1] - p2[1]);
+        if (!(near(len, 3, 0.1) && near(len / w, 3, 0.15) && a.getAttribute("class").includes("fillink"))) bad.push(`${len.toFixed(2)}×${w.toFixed(2)}`); }
+      out.push(R("arrow", "Arrowheads filled, closed, 3 mm, length : width = 3 : 1 (IS 11669)", !bad.length, bad.slice(0, 3).join(" ") || `${ar.length} ok`)); }
+    if (want("ext")) { const bad = []; const ex = by("ext"), dl = by("dimline");
+      for (const e of ex) { const l = lineOf(e), m = meta(e), fp = m.fp; const d1 = Math.hypot(l.x1 - fp[0], l.y1 - fp[1]);
+        const dline = dl.find((q) => meta(q).dim === m.dim); if (!dline) { bad.push("no dim line"); continue; } const q = lineOf(dline);
+        const ux = q.x2 - q.x1, uy = q.y2 - q.y1, Lq = Math.hypot(ux, uy), nx = -uy / Lq, ny = ux / Lq;
+        const over = Math.abs((l.x2 - q.x1) * nx + (l.y2 - q.y1) * ny);
+        if (!near(d1, 1, 0.1)) bad.push(`gap ${d1.toFixed(2)}`); if (over < 2 - 0.05 || over > 3 + 0.05) bad.push(`overrun ${over.toFixed(2)}`); }
+      out.push(R("ext", "Extension lines: 1 mm gap from object, 2–3 mm beyond dimension line", !bad.length, bad.slice(0, 3).join(" ") || `${ex.length} ok`)); }
+    if (want("dtext")) { const bad = []; const dt = by("dtext"), dl = by("dimline");
+      for (const t of dt) { const m = meta(t); if (m.h !== 3.5) bad.push("h " + m.h); if (/mm/i.test(m.str)) bad.push("'mm' written");
+        if (!m.leaderText) { const q = dl.find((x) => meta(x).dim === m.dim); if (q) { const l = lineOf(q); let al = Math.atan2(l.y2 - l.y1, l.x2 - l.x1) * 180 / Math.PI;
+          const L2 = Math.hypot(l.x2 - l.x1, l.y2 - l.y1), gap = Math.abs((m.x - l.x1) * (l.y2 - l.y1) - (m.y - l.y1) * (l.x2 - l.x1)) / L2;
+          const dr = (((m.rot - al) % 180) + 180) % 180; if (!(gap >= 0.5 && gap <= 2)) bad.push(`not above line (${gap.toFixed(2)})`); if (Math.min(dr, 180 - dr) > 0.5) bad.push("not aligned with its dimension line");
+          const ra = m.rot * Math.PI / 180, up = [Math.sin(ra), -Math.cos(ra)]; if ((m.x - l.x1) * up[0] + (m.y - l.y1) * up[1] < 0) bad.push("text below the line"); } } }
+      out.push(R("dtext", "Dimension figures 3.5 mm, above the line, aligned, no 'mm'", !bad.length, bad.slice(0, 3).join(" ") || `${dt.length} ok`)); }
+    if (want("dimset") && ctx.res && ctx.res.dims && ctx.res.dims.length) { const got = by("dtext").map((e) => meta(e).str).sort(), exp = [...ctx.res.dims].sort();
+      const cnt = (arr) => arr.reduce((o, x) => ((o[x] = (o[x] || 0) + 1), o), {}), cg = cnt(got), ce = cnt(exp);
+      const miss = Object.keys(ce).filter((x) => (cg[x] || 0) < ce[x]), dup = Object.keys(cg).filter((x) => ce[x] && cg[x] > ce[x]), extra = Object.keys(cg).filter((x) => !ce[x]);
+      out.push(R("dimset", "Each feature dimensioned exactly once (none missing / duplicated)", !miss.length && !dup.length && !extra.length, [miss.length ? "missing " + miss : "", dup.length ? "duplicate " + dup : "", extra.length ? "extra " + extra : ""].join(" ").trim() || got.join(" "))); }
+    if (want("dimcross")) { const dl = by("dimline").map(lineOf); let bad = 0;
+      const X = (a, b) => { const d = (a.x2 - a.x1) * (b.y2 - b.y1) - (a.y2 - a.y1) * (b.x2 - b.x1); if (Math.abs(d) < 1e-9) return false;
+        const t = ((b.x1 - a.x1) * (b.y2 - b.y1) - (b.y1 - a.y1) * (b.x2 - b.x1)) / d, u = ((b.x1 - a.x1) * (a.y2 - a.y1) - (b.y1 - a.y1) * (a.x2 - a.x1)) / d; return t > 0.01 && t < 0.99 && u > 0.01 && u < 0.99; };
+      for (let i = 0; i < dl.length; i++) for (let j = i + 1; j < dl.length; j++) if (X(dl[i], dl[j])) bad++;
+      out.push(R("dimcross", "Dimension lines do not cross each other", !bad, bad ? bad + " crossing(s)" : `${dl.length} ok`)); }
+    if (want("heights")) { const bad = all.filter((e) => e.getAttribute("data-lt") === "T" && !LET_H.includes(meta(e).h)).map((e) => meta(e).h);
+      out.push(R("heights", "Lettering heights from IS 9609 series (2.5 / 3.5 / 5 / 7 / 10)", !bad.length, bad.join(",") || "ok")); }
+    if (want("prec")) { const vis = all.filter((e) => e.getAttribute("data-lt") === "A").map((e) => ({ l: lineOf(e), v: e.getAttribute("data-view") })).filter((o) => o.l);
+      const hid = all.filter((e) => e.getAttribute("data-lt") === "F").map((e) => ({ l: lineOf(e), v: e.getAttribute("data-view") })).filter((o) => o.l); let bad = 0;
+      for (const h of hid) for (const v of vis) { if (h.v !== v.v) continue; const a = h.l, b = v.l;
+        if (near(a.x1, a.x2, 1e-6) && near(b.x1, b.x2, 1e-6) && near(a.x1, b.x1, 0.05)) { const o = Math.min(Math.max(a.y1, a.y2), Math.max(b.y1, b.y2)) - Math.max(Math.min(a.y1, a.y2), Math.min(b.y1, b.y2)); if (o > 0.05) bad++; }
+        if (near(a.y1, a.y2, 1e-6) && near(b.y1, b.y2, 1e-6) && near(a.y1, b.y1, 0.05)) { const o = Math.min(Math.max(a.x1, a.x2), Math.max(b.x1, b.x2)) - Math.max(Math.min(a.x1, a.x2), Math.min(b.x1, b.x2)); if (o > 0.05) bad++; } }
+      out.push(R("prec", "Line precedence: no hidden line drawn over a visible line", !bad, bad ? bad + " overlap(s)" : "ok")); }
+    if (want("joins")) { const bad = [];
+      for (const view of ["front", "top"]) { const ls = all.filter((e) => e.getAttribute("data-lt") === "A" && e.getAttribute("data-view") === view).map(lineOf).filter(Boolean);
+        const pts = []; ls.forEach((l) => pts.push([l.x1, l.y1], [l.x2, l.y2]));
+        const onSeg = (p, l) => { const len = Math.hypot(l.x2 - l.x1, l.y2 - l.y1); const t = ((p[0] - l.x1) * (l.x2 - l.x1) + (p[1] - l.y1) * (l.y2 - l.y1)) / (len * len); const q = [l.x1 + t * (l.x2 - l.x1), l.y1 + t * (l.y2 - l.y1)]; return t >= -0.001 && t <= 1.001 && Math.hypot(q[0] - p[0], q[1] - p[1]) < 0.1; };
+        for (const p of pts) { const hits = ls.filter((l) => onSeg(p, l)).length; if (hits < 2) bad.push(`${view} ${p[0].toFixed(1)},${p[1].toFixed(1)}`); } }
+      for (const e of all) { if (["frame", "tb"].includes(e.getAttribute("data-role")) || meta(e).closed) if (!/Z$/.test(e.getAttribute("d"))) bad.push("open outline"); }
+      out.push(R("joins", "Corners meet: no gaps / overshoot (within 0.1 mm); outlines closed", !bad.length, bad.slice(0, 3).join(" ") || "ok")); }
+
+
+    /* ---- geometry theory: read circles back from the drawn SVG ---- */
+    const circOf = (cid) => { const e = svg.querySelector(`#drawing [data-cid="${cid}"]`); if (!e) return null; const b = e.getBBox(); return { cx: b.x + b.width / 2, cy: b.y + b.height / 2, r: b.width / 2 }; };
+    const arcOf = (e) => { const d = e.getAttribute("d"); if (!/^M[^A-Za-z]+A[^A-Za-z]+$/.test(d)) return null; const n = nums(d); const m = meta(e); return { p0: [n[0], n[1]], r: n[2], p1: [n[7], n[8]], c: [m.cx, m.cy] }; };
+    if (want("oncircle")) { const bad = []; let n = 0;
+      for (const e of all) { const m = meta(e); const cid = m.on || m.rad || m.dia; if (!cid) continue; const c = circOf(cid), l = lineOf(e); if (!c || !l) { bad.push("missing"); continue; } n++;
+        const d1 = Math.hypot(l.x1 - c.cx, l.y1 - c.cy), d2 = Math.hypot(l.x2 - c.cx, l.y2 - c.cy);
+        if (m.on && !(near(d1, c.r, 0.05) && near(d2, c.r, 0.05))) bad.push(`chord end off circle (${(Math.max(Math.abs(d1 - c.r), Math.abs(d2 - c.r))).toFixed(2)})`);
+        if (m.rad && !(near(Math.min(d1, d2), 0, 0.05) && near(Math.max(d1, d2), c.r, 0.05))) bad.push("radius not centre → circle");
+        if (m.dia) { const mid = [(l.x1 + l.x2) / 2, (l.y1 + l.y2) / 2]; if (!(near(d1, c.r, 0.05) && near(d2, c.r, 0.05) && near(Math.hypot(mid[0] - c.cx, mid[1] - c.cy), 0, 0.05))) bad.push("diameter not through centre"); } }
+      if (n) out.push(R("oncircle", "Radius / diameter / chord ends exactly on the circle (±0.05 mm)", !bad.length, bad.slice(0, 3).join(" ") || `${n} ok`)); }
+    if (want("tan")) { const bad = []; let n = 0;
+      for (const e of all) { const m = meta(e); if (!m.tan) continue; const l = lineOf(e); if (!l) continue; const L2 = Math.hypot(l.x2 - l.x1, l.y2 - l.y1), u = [(l.x2 - l.x1) / L2, (l.y2 - l.y1) / L2];
+        for (const tc of m.tan) { const c = circOf(tc); if (!c) { bad.push("circle " + tc + " missing"); continue; } n++;
+          const t = (c.cx - l.x1) * u[0] + (c.cy - l.y1) * u[1], foot = [l.x1 + u[0] * t, l.y1 + u[1] * t], dist = Math.hypot(c.cx - foot[0], c.cy - foot[1]);
+          if (!near(dist, c.r, 0.05)) bad.push(`${tc}: centre→line ${dist.toFixed(2)} ≠ R ${c.r.toFixed(2)}`);
+          if (t < -0.05 || t > L2 + 0.05) bad.push(`${tc}: point of contact outside the line`); } }
+      if (n) out.push(R("tan", "Tangents: centre → line distance = R, so radius ⟂ tangent at the point of contact", !bad.length, bad.slice(0, 3).join(" ") || `${n} contact(s) ok`)); }
+    if (want("tarc")) { const bad = []; let n = 0;
+      for (const e of all) { const m = meta(e); if (!m.touch) continue; const a = arcOf(e); if (!a) { bad.push("not an arc"); continue; }
+        const e0 = Math.hypot(a.p0[0] - a.c[0], a.p0[1] - a.c[1]), e1 = Math.hypot(a.p1[0] - a.c[0], a.p1[1] - a.c[1]);
+        if (!(near(e0, a.r, 0.05) && near(e1, a.r, 0.05))) bad.push(`arc ends not at R ${a.r.toFixed(2)} from its centre`);
+        for (const tc of m.touch) { const c = circOf(tc.c); if (!c) { bad.push("missing " + tc.c); continue; } n++;
+          const dc = Math.hypot(c.cx - a.c[0], c.cy - a.c[1]), w2 = tc.type === "int" ? a.r - c.r : a.r + c.r;
+          if (!near(dc, w2, 0.1)) bad.push(`${tc.c}: centre distance ${dc.toFixed(2)} ≠ ${w2.toFixed(2)}`);
+          const tp = [a.p0, a.p1].find((p) => near(Math.hypot(p[0] - c.cx, p[1] - c.cy), c.r, 0.1));
+          if (!tp) bad.push(`${tc.c}: arc does not meet the circle`); else { const v1 = [tp[0] - a.c[0], tp[1] - a.c[1]], v2 = [c.cx - a.c[0], c.cy - a.c[1]]; const cr = Math.abs(v1[0] * v2[1] - v1[1] * v2[0]) / (Math.hypot(...v1) * Math.hypot(...v2));
+            if (cr > 0.009) bad.push(`${tc.c}: point of contact not on the line of centres`); } } }
+      if (n) out.push(R("tarc", "Tangent arcs: centre distance = R ± r; contact point on the line of centres (smooth joint)", !bad.length, bad.slice(0, 3).join(" ") || `${n} contact(s) ok`)); }
+    const axes = all.filter((e) => meta(e).axis); const axL = (w) => { const e = axes.find((x) => meta(x).axis === w); return e && lineOf(e); };
+    if (want("ellipse") && all.some((e) => e.getAttribute("data-role") === "ellipse")) { const bad = []; const A = axL("major"), B = axL("minor"); let info = "";
+      if (!A || !B) bad.push("axes missing"); else { const a = Math.hypot(A.x2 - A.x1, A.y2 - A.y1) / 2, b = Math.hypot(B.x2 - B.x1, B.y2 - B.y1) / 2, c = [(A.x1 + A.x2) / 2, (A.y1 + A.y2) / 2], f = Math.sqrt(a * a - b * b);
+        const F1 = [c[0] - f, c[1]], F2 = [c[0] + f, c[1]]; let worst = 0;
+        for (const e of all.filter((x) => x.getAttribute("data-role") === "ellipse")) { const Lg = e.getTotalLength(); for (let i = 0; i < 120; i++) { const p = e.getPointAtLength(Lg * i / 120); worst = Math.max(worst, Math.abs(Math.hypot(p.x - F1[0], p.y - F1[1]) + Math.hypot(p.x - F2[0], p.y - F2[1]) - 2 * a)); } }
+        if (worst > 0.25) bad.push(`PF1 + PF2 off by ${worst.toFixed(2)} mm`);
+        const cpts = all.filter((e) => meta(e).pt); let wp = 0; cpts.forEach((e) => { const m = meta(e); wp = Math.max(wp, Math.abs(((m.x - c[0]) / a) ** 2 + ((m.y - c[1]) / b) ** 2 - 1)); });
+        if (wp > 0.01) bad.push(`plotted point off the ellipse (${wp.toFixed(3)})`); info = `max error ${worst.toFixed(3)} mm, ${cpts.length} points`; }
+      out.push(R("ellipse", "Ellipse: PF1 + PF2 = AB at 120 sampled points (±0.25 mm); plotted points on x²/a² + y²/b² = 1", !bad.length, bad.join(" ") || info)); }
+    if (want("fourc") && all.some((e) => meta(e).fc)) { const bad = []; const arcs = all.filter((e) => meta(e).fc).map((e) => arcOf(e));
+      for (const a of arcs) { if (!a) { bad.push("not an arc"); continue; } const e0 = Math.hypot(a.p0[0] - a.c[0], a.p0[1] - a.c[1]), e1 = Math.hypot(a.p1[0] - a.c[0], a.p1[1] - a.c[1]); if (!(near(e0, a.r, 0.05) && near(e1, a.r, 0.05))) bad.push("arc end ≠ R"); }
+      const ends = []; arcs.forEach((a) => a && ends.push({ p: a.p0, c: a.c }, { p: a.p1, c: a.c }));
+      for (const x of ends) { const y = ends.find((z) => z !== x && z.c !== x.c && Math.hypot(z.p[0] - x.p[0], z.p[1] - x.p[1]) < 0.05); if (!y) { bad.push("arcs do not meet"); continue; }
+        const v1 = [x.p[0] - x.c[0], x.p[1] - x.c[1]], v2 = [x.p[0] - y.c[0], x.p[1] - y.c[1]]; const cr = Math.abs(v1[0] * v2[1] - v1[1] * v2[0]) / (Math.hypot(...v1) * Math.hypot(...v2)); if (cr > 0.009) bad.push("junction not on the line of centres (kink)"); }
+      const A = axL("major"), B = axL("minor"); if (A && B) for (const p of [[A.x1, A.y1], [A.x2, A.y2], [B.x1, B.y1], [B.x2, B.y2]]) if (!arcs.some((a) => a && near(Math.hypot(p[0] - a.c[0], p[1] - a.c[1]), a.r, 0.05))) bad.push(`curve misses axis end`);
+      out.push(R("fourc", "4-centre ellipse: 4 arcs meet on the lines of centres (no kinks) and pass through A, B, C, D", !bad.length, [...new Set(bad)].slice(0, 3).join(" ") || "4 arcs ok")); }
+
+    /* ---- conics: every curve is sampled from the drawn SVG and tested against its defining property ---- */
+    const dotC = (e) => { const n = nums(e.getAttribute("d")); return [n[0] - 0.6, n[1]]; };
+    const samples = (e, n = 100) => { const Lg = e.getTotalLength(), pts = []; for (let i = 0; i <= n; i++) { const p = e.getPointAtLength(Lg * i / n); pts.push([p.x, p.y]); } return pts; };
+    const byR = (r) => all.filter((e) => e.getAttribute("data-role") === r);
+    if (want("para") && byR("parabola").length) { const bad = []; const base = byR("base")[0] && lineOf(byR("base")[0]); let info = "";
+      if (!base) bad.push("base missing"); else { const A = [base.x1, base.y1], B = [base.x2, base.y2], M = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2], half = Math.hypot(B[0] - A[0], B[1] - A[1]) / 2;
+        let V; const apex = byR("apex")[0], ax = all.find((e) => meta(e).axis === "para");
+        if (apex) { const E = dotC(apex); V = [(E[0] + M[0]) / 2, (E[1] + M[1]) / 2]; } else if (ax) { const l = lineOf(ax); V = [l.x1, l.y1]; }
+        if (!V) bad.push("vertex not found"); else { const h = Math.hypot(M[0] - V[0], M[1] - V[1]), u = [(M[0] - V[0]) / h, (M[1] - V[1]) / h], n = [-u[1], u[0]]; let worst = 0;
+          for (const e of byR("parabola")) { const P = samples(e); for (const p of P) { const d = [p[0] - V[0], p[1] - V[1]], s = d[0] * u[0] + d[1] * u[1], t = d[0] * n[0] + d[1] * n[1]; worst = Math.max(worst, Math.abs(s - h * (t / half) ** 2)); }
+            const ends = [P[0], P[P.length - 1]]; if (!ends.some((p) => Math.hypot(p[0] - A[0], p[1] - A[1]) < 0.2) || !ends.some((p) => Math.hypot(p[0] - B[0], p[1] - B[1]) < 0.2)) bad.push("curve does not end at A and B"); }
+          if (worst > 0.25) bad.push(`off the parabola by ${worst.toFixed(2)} mm`); info = `max error ${worst.toFixed(3)} mm`;
+          const pts = all.filter((e) => meta(e).pt); let wp = 0; pts.forEach((e) => { const q = dotC(e), d = [q[0] - V[0], q[1] - V[1]], s = d[0] * u[0] + d[1] * u[1], t = d[0] * n[0] + d[1] * n[1]; wp = Math.max(wp, Math.abs(s - h * (t / half) ** 2)); });
+          if (wp > 0.05) bad.push(`plotted point off by ${wp.toFixed(2)}`); } }
+      out.push(R("para", "Parabola: every sampled point satisfies s = h·(t / half-base)² (±0.25 mm), ends at A and B", !bad.length, bad.join(" ") || info)); }
+    if (want("env") && byR("env").length) { const bad = []; const P = byR("parabola").flatMap((e) => samples(e, 300));
+      for (const e of byR("env")) { const l = lineOf(e), L2 = Math.hypot(l.x2 - l.x1, l.y2 - l.y1), n = [-(l.y2 - l.y1) / L2, (l.x2 - l.x1) / L2];
+        const ds = P.map((p) => (p[0] - l.x1) * n[0] + (p[1] - l.y1) * n[1]); const mn = Math.min(...ds), mx = Math.max(...ds);
+        const touch = Math.min(Math.abs(mn), Math.abs(mx)), cross = mn < -0.3 && mx > 0.3; if (cross || touch > 0.3) bad.push(cross ? "a tangent line cuts the curve" : `gap ${touch.toFixed(2)}`); }
+      out.push(R("env", "Tangent method: every construction line touches the curve without cutting it", !bad.length, bad.slice(0, 3).join(" ") || `${byR("env").length} tangents ok`)); }
+    if (want("ecc") && all.some((e) => meta(e).ecc)) { const bad = []; const dl = byR("directrix")[0] && lineOf(byR("directrix")[0]), fo = byR("focus")[0]; let info = "";
+      if (!dl || !fo) bad.push("directrix / focus missing"); else { const F = dotC(fo), L2 = Math.hypot(dl.x2 - dl.x1, dl.y2 - dl.y1), n = [-(dl.y2 - dl.y1) / L2, (dl.x2 - dl.x1) / L2];
+        const dd = (p) => Math.abs((p[0] - dl.x1) * n[0] + (p[1] - dl.y1) * n[1]); let worst = 0, e0 = 0;
+        for (const c of all.filter((x) => meta(x).ecc)) { e0 = meta(c).ecc; for (const p of samples(c, 150)) worst = Math.max(worst, Math.abs(Math.hypot(p[0] - F[0], p[1] - F[1]) - e0 * dd(p))); }
+        if (worst > 0.25) bad.push(`PF − e·PD off by ${worst.toFixed(2)} mm`);
+        let wp = 0; all.filter((x) => meta(x).pt).forEach((x) => { const p = dotC(x); wp = Math.max(wp, Math.abs(Math.hypot(p[0] - F[0], p[1] - F[1]) - e0 * dd(p))); });
+        if (wp > 0.05) bad.push(`plotted point off by ${wp.toFixed(2)}`); info = `e = ${f3(e0)}, max error ${worst.toFixed(3)} mm`; }
+      out.push(R("ecc", "Eccentricity: PF = e × (distance to directrix) at 150 sampled points (±0.25 mm)", !bad.length, bad.join(" ") || info)); }
+    if (want("rhyp") && byR("rhyp").length) { const bad = []; const as = byR("asym").map(lineOf), g = byR("given")[0]; let info = "";
+      if (as.length < 2 || !g) bad.push("asymptotes / point P missing"); else { const O = [as[0].x1, as[0].y1], u1 = [as[0].x2 - O[0], as[0].y2 - O[1]], u2 = [as[1].x2 - O[0], as[1].y2 - O[1]];
+        const n1 = Math.hypot(...u1), n2 = Math.hypot(...u2); const a = [u1[0] / n1, u1[1] / n1], b = [u2[0] / n2, u2[1] / n2];
+        const prod = (p) => { const d = [p[0] - O[0], p[1] - O[1]]; return (d[0] * a[0] + d[1] * a[1]) * (d[0] * b[0] + d[1] * b[1]); };
+        const K = prod(dotC(g)); let worst = 0; for (const c of byR("rhyp")) for (const p of samples(c, 150)) worst = Math.max(worst, Math.abs(prod(p) / K - 1));
+        if (Math.abs(a[0] * b[0] + a[1] * b[1]) > 0.001) bad.push("asymptotes not at 90°"); if (worst > 0.01) bad.push(`x·y not constant (${(worst * 100).toFixed(1)} %)`); info = `x·y = ${K.toFixed(1)}, max deviation ${(worst * 100).toFixed(2)} %`; }
+      out.push(R("rhyp", "Rectangular hyperbola: x · y = constant along the whole curve (±1 %), asymptotes at 90°", !bad.length, bad.join(" ") || info)); }
+
+    /* ---- roulettes & spirals: rebuild the true locus from read-back data, compare every drawn point ---- */
+    if (want("locus") && all.some((e) => meta(e).locus)) { const bad = []; let info = [];
+      const U = (a) => [Math.cos(a), Math.sin(a)];
+      const nearest = (p, T) => { let m = 1e9; for (const q of T) { const d = (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2; if (d < m) m = d; } return Math.sqrt(m); };
+      for (const e of all.filter((x) => meta(x).locus)) { const L0 = meta(e).locus, S = samples(e, 140), st = S[0]; let gen = null, name = L0.type;
+        if (L0.type === "invol") { const c = circOf(L0.c); const a0 = Math.atan2(st[1] - c.cy, st[0] - c.cx);
+          gen = (s) => { const T = []; for (let i = 0; i <= 2400; i++) { const t = i / 2400 * 2 * Math.PI, a = a0 + s * t, u = U(a), v = U(a - s * Math.PI / 2); T.push([c.cx + c.r * (u[0] + t * v[0]), c.cy + c.r * (u[1] + t * v[1])]); } return T; }; }
+        if (L0.type === "cyc") { const c = circOf(L0.c), b = lineOf(byR("base")[0]), yb = b.y1, x0 = c.cx, R = c.r;
+          gen = (s) => { const T = []; for (let i = 0; i <= 2400; i++) { const t = i / 2400 * 2 * Math.PI; T.push([x0 + s * R * (t - Math.sin(t)), yb - R * (1 - Math.cos(t))]); } return T; }; }
+        if (L0.type === "epi" || L0.type === "hypo") { const O = dotC(byR("pole")[0]), Rd = nums(byR("dir")[0].getAttribute("d"))[2], r = circOf(L0.c).r, a0 = Math.atan2(st[1] - O[1], st[0] - O[0]), th = 2 * Math.PI * r / Rd;
+          gen = (s) => { const T = []; for (let i = 0; i <= 2400; i++) { const ph = i / 2400 * th; let a, b;
+            if (L0.type === "epi") { a = U(a0 + s * ph); b = U(a0 + Math.PI + s * (Rd + r) / r * ph); T.push([O[0] + (Rd + r) * a[0] + r * b[0], O[1] + (Rd + r) * a[1] + r * b[1]]); }
+            else { a = U(a0 + s * ph); b = U(a0 - s * (Rd - r) / r * ph); T.push([O[0] + (Rd - r) * a[0] + r * b[0], O[1] + (Rd - r) * a[1] + r * b[1]]); } } return T; };
+          info.push(`θ = ${(th * R2D).toFixed(1)}°`); }
+        if (L0.type === "spiral") { const O = dotC(byR("pole")[0]), R = circOf(L0.c).r, end = S[S.length - 1], ae = Math.atan2(end[1] - O[1], end[0] - O[0]);
+          gen = (s) => { const T = []; for (let i = 0; i <= 2400; i++) { const t = i / 2400 * 2 * Math.PI, a = ae - s * (2 * Math.PI - t), u = U(a); T.push([O[0] + R * t / (2 * Math.PI) * u[0], O[1] + R * t / (2 * Math.PI) * u[1]]); } return T; }; }
+        if (!gen) continue;
+        let best = null; for (const s of [1, -1]) { const T = gen(s); let worst = 0; for (const p of S) worst = Math.max(worst, nearest(p, T)); const endErr = Math.hypot(S[S.length - 1][0] - T[T.length - 1][0], S[S.length - 1][1] - T[T.length - 1][1]);
+          if (!best || worst < best.worst) best = { worst, endErr }; }
+        if (best.worst > 0.25) bad.push(`${name}: ${best.worst.toFixed(2)} mm off the true locus`); if (best.endErr > 0.5) bad.push(`${name}: curve stops short (${best.endErr.toFixed(2)} mm)`);
+        const dense = samples(e, 600); let pw = 0; const segD = (p) => { let m = 1e9; for (let i = 1; i < dense.length; i++) { const a = dense[i - 1], b = dense[i], ab = [b[0] - a[0], b[1] - a[1]], L2 = ab[0] ** 2 + ab[1] ** 2 || 1e-9; let t = ((p[0] - a[0]) * ab[0] + (p[1] - a[1]) * ab[1]) / L2; t = Math.max(0, Math.min(1, t)); m = Math.min(m, Math.hypot(p[0] - a[0] - t * ab[0], p[1] - a[1] - t * ab[1])); } return m; };
+        all.filter((x) => meta(x).pt).forEach((x) => { pw = Math.max(pw, segD(dotC(x))); });
+        if (pw > 0.2) bad.push(`${name}: curve misses a plotted point by ${pw.toFixed(2)} mm`);
+        info.push(`${name} max error ${best.worst.toFixed(3)} mm`); }
+      out.push(R("locus", "Locus: drawn curve within 0.25 mm of the true curve rebuilt from the drawing, and passes through every plotted point", !bad.length, bad.join(" ") || info.join(", "))); }
+    if (want("unw") && byR("unw").length) { const bad = []; let n = 0;
+      for (const e of byR("unw")) { const m = meta(e), c = circOf(m.tan[0]), l = lineOf(e), inv = all.find((x) => meta(x).locus && meta(x).locus.c === m.tan[0]), S0 = inv && samples(inv, 1)[0]; if (!c || !l || !S0) continue; n++;
+        const ends = [[l.x1, l.y1], [l.x2, l.y2]], ci = ends.findIndex((p) => Math.abs(Math.hypot(p[0] - c.cx, p[1] - c.cy) - c.r) < 0.05);
+        if (ci < 0) { bad.push("tangent does not start on the circle"); continue; } const cp = ends[ci], len = Math.hypot(l.x2 - l.x1, l.y2 - l.y1);
+        let ang = Math.abs(Math.atan2(cp[1] - c.cy, cp[0] - c.cx) - Math.atan2(S0[1] - c.cy, S0[0] - c.cx)); ang = ang % (2 * Math.PI);
+        const cand = [ang, 2 * Math.PI - ang, 2 * Math.PI].map((a) => c.r * a); if (!cand.some((L) => Math.abs(L - len) < 0.2)) bad.push(`length ${len.toFixed(2)} ≠ arc length`); }
+      out.push(R("unw", "Involute tangents: each length = arc unwound from the start point (i × πD / 12)", !bad.length, bad.slice(0, 3).join(" ") || `${n} ok`)); }
+    if (want("spacing") && all.some((e) => meta(e).div)) { const bad = []; const groups = {};
+      all.filter((e) => meta(e).div).forEach((e) => { const g = meta(e).div; (groups[g] = groups[g] || []).push(dotC(e)); });
+      for (const g in groups) { const P = groups[g]; if (P.length < 3) continue; const d = []; for (let i = 1; i < P.length; i++) d.push(Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); const mn = Math.min(...d), mx = Math.max(...d); if (mx - mn > 0.1) bad.push(`${g}: unequal divisions (${mn.toFixed(2)}–${mx.toFixed(2)})`); }
+      out.push(R("spacing", "Equal divisions: every division mark equally spaced (±0.1 mm)", !bad.length, bad.join(" ") || `${Object.keys(groups).length} set(s) ok`)); }
+
+    /* ---- pictorial: isometric & oblique ---- */
+    const angM = (l) => { let a = Math.atan2(l.y2 - l.y1, l.x2 - l.x1) * R2D; a = ((a % 180) + 180) % 180; return a; };
+    const near180 = (a, b, t) => Math.min(Math.abs(a - b), 180 - Math.abs(a - b)) <= t;
+    if (want("iso") && ctx.res && ctx.res.iso) { const bad = []; const info = [];
+      for (const view in ctx.res.iso) { const spec = ctx.res.iso[view], ls = all.filter((e) => e.getAttribute("data-role") === "vis" && e.getAttribute("data-view") === view).map((e) => ({ l: lineOf(e), m: meta(e) })).filter((o) => o.l);
+        const longest = { 150: 0, 30: 0, 90: 0 };
+        for (const { l, m } of ls) { const a = angM(l), len = Math.hypot(l.x2 - l.x1, l.y2 - l.y1); const ax = [150, 30, 90].find((t) => near180(a, t, 0.2));
+          if (ax === undefined) { if (!m.nonIso) bad.push(`${view}: edge at ${a.toFixed(1)}° not on an isometric axis`); continue; } longest[ax] = Math.max(longest[ax], len); }
+        const want3 = spec.dims.map((d) => d * ctx.res.k * (spec.f || 1)); [150, 30, 90].forEach((ax, i) => { if (!near(longest[ax], want3[i], 0.2)) bad.push(`${view}: ${["length", "width", "height"][i]} ${longest[ax].toFixed(2)} ≠ ${want3[i].toFixed(2)}`); });
+        info.push(`${view} ${ls.length} edges`); }
+      out.push(R("iso", "Isometric: every edge along 30° / 150° / 90°; lengths along the axes = true size × scale (× 0.816 for isometric projection)", !bad.length, bad.slice(0, 3).join(" · ") || info.join(", "))); }
+    if (want("isocirc") && byR("rhomb").length) { const bad = []; let n = 0;
+      const arcsAll = all.filter((e) => meta(e).fcg).map((e) => ({ a: arcOf(e), g: meta(e).fcg }));
+      for (const rh of byR("rhomb")) { const g = meta(rh).fcg, c = nums(rh.getAttribute("d")), P = [[c[0], c[1]], [c[2], c[3]], [c[4], c[5]], [c[6], c[7]]], arcs = arcsAll.filter((x) => x.g === g && x.a);
+        const M = P.map((A, i) => { const B = P[(i + 1) % 4]; return { p: [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2], sd: [B[0] - A[0], B[1] - A[1]], cnt: 0 }; });
+        if (arcs.length !== 4) bad.push(`${g}: ${arcs.length} arcs (need 4)`);
+        for (const x of arcs) for (const q of [x.a.p0, x.a.p1]) { n++; const mi = M.find((m) => Math.hypot(q[0] - m.p[0], q[1] - m.p[1]) < 0.05);
+          if (!mi) { bad.push(`${g}: arc end not at a side midpoint`); continue; } mi.cnt++;
+          const rv = [q[0] - x.a.c[0], q[1] - x.a.c[1]], rl = Math.hypot(...rv), sl = Math.hypot(...mi.sd);
+          if (Math.abs(rl - x.a.r) > 0.05) bad.push(`${g}: arc centre/radius inconsistent`);
+          else if (Math.abs((rv[0] * mi.sd[0] + rv[1] * mi.sd[1]) / (rl * sl)) > 0.01) bad.push(`${g}: not tangent to the rhombus side`); }
+        if (M.some((m) => m.cnt !== 2)) bad.push(`${g}: curve misses a side midpoint`); }
+      out.push(R("isocirc", "Isometric circles: four-centre arcs touch every rhombus side at its midpoint (tangent)", !bad.length, bad.slice(0, 3).join(" ") || `${n} contacts ok`)); }
+    if (want("obl") && byR("rec").length) { const bad = []; let n = 0;
+      for (const e of byR("rec")) { const l = lineOf(e), m = meta(e).obl, len = Math.hypot(l.x2 - l.x1, l.y2 - l.y1); n++;
+        if (!near180(angM(l), 135, 0.2)) bad.push(`receding line at ${angM(l).toFixed(1)}° (must be 45°)`); if (!near(len, m.f * m.D * ctx.res.k, 0.2)) bad.push(`receding length ${len.toFixed(2)} ≠ ${m.f} × ${m.D}`); }
+      out.push(R("obl", "Oblique: receding lines at 45°; cavalier = full depth, cabinet = half depth", !bad.length, [...new Set(bad)].slice(0, 3).join(" ") || `${n} receding lines ok`)); }
+    if (want("isoscale") && byR("origin").length) { const bad = []; const O = dotC(byR("origin")[0]);
+      const grp = (g) => all.filter((e) => meta(e).div === g).map(dotC).sort((p, q) => Math.hypot(p[0] - O[0], p[1] - O[1]) - Math.hypot(q[0] - O[0], q[1] - O[1]));
+      const Tt = grp("T"), Ii = grp("I"); if (Tt.length !== Ii.length || !Tt.length) bad.push("divisions missing");
+      Tt.forEach((t, i) => { const ii = Ii[i]; if (!ii) return; const dt = Math.hypot(t[0] - O[0], t[1] - O[1]), di = Math.hypot(ii[0] - O[0], ii[1] - O[1]);
+        if (Math.abs(di / dt - Math.SQRT2 / Math.sqrt(3)) > 0.002) bad.push(`ratio ${(di / dt).toFixed(4)} ≠ 0.8165`);
+        if (!near180(angM({ x1: O[0], y1: O[1], x2: t[0], y2: t[1] }), 135, 0.2) || !near180(angM({ x1: O[0], y1: O[1], x2: ii[0], y2: ii[1] }), 150, 0.2)) bad.push("scale lines not at 45° / 30°"); });
+      out.push(R("isoscale", "Isometric scale: isometric length = true length × 0.8165 (45° and 30° lines)", !bad.length, [...new Set(bad)].slice(0, 3).join(" ") || `${Tt.length} divisions ok`)); }
+    /* ---- projection of points (1st angle): FV at h above XY, TV at d below XY, same projector; side view from X1Y1 ---- */
+    if (ctx.res && ctx.res.pts && want("pts")) { const bad = [], k = ctx.res.k, xyE = byR("xy")[0];
+      if (!xyE) bad.push("XY line missing"); else { const xy = lineOf(xyE); if (Math.abs(xy.y1 - xy.y2) > 0.02) bad.push("XY not horizontal");
+        const Y0 = (xy.y1 + xy.y2) / 2, pm = (r, n) => all.find((e) => e.getAttribute("data-role") === r && meta(e).pn === n), x1 = byR("x1y1")[0];
+        for (const P of ctx.res.pts) { const f = pm("fv", P.n), t = pm("tv", P.n); if (!f || !t) { bad.push(`${P.n}: views missing`); continue; }
+          const F = dotC(f), Tq = dotC(t), nm = P.n.toLowerCase();
+          if (Math.abs(F[0] - Tq[0]) > 0.05) bad.push(`${nm}' and ${nm} not on one projector`);
+          if (Math.abs((Y0 - F[1]) - P.h * k) > 0.1) bad.push(`${nm}' ${((Y0 - F[1]) / k).toFixed(1)} from XY ≠ ${P.h}`);
+          if (Math.abs((Tq[1] - Y0) - P.d * k) > 0.1) bad.push(`${nm} ${((Tq[1] - Y0) / k).toFixed(1)} from XY ≠ ${P.d}`);
+          if (P.h || P.d) { const pr = pm("projector", P.n); if (!pr) bad.push(`${P.n}: projector missing`); else { const l = lineOf(pr), lo = Math.min(l.y1, l.y2) - 0.05, hi = Math.max(l.y1, l.y2) + 0.05;
+            if (Math.abs(l.x1 - l.x2) > 0.02) bad.push(`${P.n}: projector not perpendicular to XY`);
+            else if (Math.abs(l.x1 - F[0]) > 0.05 || [F[1], Tq[1], Y0].some((y) => y < lo || y > hi)) bad.push(`${P.n}: projector does not join ${nm}', ${nm} through XY`); } }
+          if (P.side) { const sv = pm("sv", P.n); if (!sv || !x1) { bad.push(`${P.n}: side view / X1Y1 missing`); continue; } const S = dotC(sv), X1 = lineOf(x1).x1;
+            if (Math.abs(S[1] - F[1]) > 0.05) bad.push(`${nm}'' not level with ${nm}'`);
+            if (Math.abs((S[0] - X1) - P.d * k) > 0.1) bad.push(`${nm}'' ${((S[0] - X1) / k).toFixed(1)} from X1Y1 ≠ ${P.d}`); } }
+        for (const e of byR("join")) { const j = meta(e).pj, l = lineOf(e), a = pm(j.v, j.a), b = pm(j.v, j.b); if (!a || !b) { bad.push("join: views missing"); continue; }
+          const A = dotC(a), B = dotC(b), ok = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]) < 0.05;
+          if (!((ok([l.x1, l.y1], A) && ok([l.x2, l.y2], B)) || (ok([l.x1, l.y1], B) && ok([l.x2, l.y2], A)))) bad.push(`${j.v === "fv" ? "front" : "top"}-view line not joining its two views`); } }
+      out.push(R("pts", "Points: FV h above XY, TV d below XY, one projector ⟂ XY; side view at d from X1Y1", !bad.length, [...new Set(bad)].slice(0, 3).join(" ") || `${ctx.res.pts.length} points ok`)); }
+    /* ---- true length lines: length = TL × k, angle to XY = θ / φ ---- */
+    if (want("tl")) { const L = all.filter((e) => meta(e).tl); if (L.length) { const bad = [], k = ctx.res.k;
+      for (const e of L) { const m = meta(e).tl, l = lineOf(e); if (!l) { bad.push("TL line unreadable"); continue; } const len = Math.hypot(l.x2 - l.x1, l.y2 - l.y1), a = Math.atan(Math.abs(l.y2 - l.y1) / Math.abs(l.x2 - l.x1 || 1e-9)) * 180 / Math.PI;
+        if (Math.abs(len - m.L * k) > 0.1) bad.push(`TL ${(len / k).toFixed(1)} ≠ ${m.L}`); if (Math.abs(a - m.ang) > 0.2) bad.push(`angle ${a.toFixed(1)}° ≠ ${m.ang}°`); }
+      out.push(R("tl", "True-length lines: correct length and true inclination to XY", !bad.length, [...new Set(bad)].slice(0, 3).join(" ") || `${L.length} TL lines ok`)); } }
+    /* ---- orthographic views vs the 3D solid: every drawn line lies on a real edge (visible = front-surface change,
+           hidden = change behind it) and every real edge is drawn – independent ray-layer model ---- */
+    if (ctx.res && ctx.res.ortho && want("ortho")) { const bad = [], { spec, k, O } = ctx.res.ortho, e3 = 1e-3;
+      const W = Math.max(...spec.boxes.map((b) => b[1])), D = Math.max(...spec.boxes.map((b) => b[3])), H = Math.max(...spec.boxes.map((b) => b[5]));
+      const IN = (x, y, z) => { if (!spec.boxes.some((b) => x > b[0] + e3 && x < b[1] - e3 && y > b[2] + e3 && y < b[3] - e3 && z > b[4] + e3 && z < b[5] - e3)) return false;
+        if ((spec.cuts || []).some((c) => x >= c[0] - e3 && x <= c[1] + e3 && y >= c[2] - e3 && y <= c[3] + e3 && z >= c[4] - e3 && z <= c[5] + e3)) return false;
+        for (const h of spec.holes || []) { const q = h.ax === "z" ? [x, y, z] : h.ax === "y" ? [x, z, y] : [y, z, x]; if (q[2] >= h.lo - e3 && q[2] <= h.hi + e3 && Math.hypot(q[0] - h.a, q[1] - h.b) <= h.r + e3) return false; } return true; };
+      // ray through view point (u,v): list of in/out transition depths measured from the viewer
+      const RAY = { front: (u, v) => { const o = []; let pv = false; for (let t = -1; t <= D + 1; t += 0.2) { const c = IN(u, t, H - v); if (c !== pv) { o.push(t); pv = c; } } return o; },
+        top: (u, v) => { const o = []; let pv = false; for (let t = -1; t <= H + 1; t += 0.2) { const c = IN(u, D - v, H - t); if (c !== pv) { o.push(t); pv = c; } } return o; },
+        side: (u, v) => { const o = []; let pv = false; for (let t = -1; t <= W + 1; t += 0.2) { const c = IN(t, D - u, H - v); if (c !== pv) { o.push(t); pv = c; } } return o; } };
+      const SZ = { front: [W, H], top: [W, D], side: [D, H] }, TH = 1.2;
+      const diff = (a, b) => { if (a.length !== b.length) { if (!a.length || !b.length || Math.abs(a[0] - b[0]) > TH) return "front"; return "back"; } let front = a.length && Math.abs(a[0] - b[0]) > TH, any = front; for (let i = 0; i < a.length; i++) if (Math.abs(a[i] - b[i]) > TH) any = true; return front ? "front" : any ? "back" : null; };
+      for (const view of ["front", "top", "side"]) { const els = all.filter((e) => e.getAttribute("data-view") === view && ["vis", "hid", "hole"].includes(e.getAttribute("data-role")));
+        if (!els.length) { bad.push(`${view} view missing`); continue; }
+        const toV = (x, y) => [(x - O[view][0]) / k, (y - O[view][1]) / k], prims = [];
+        for (const e of els) { const lt = e.getAttribute("data-lt"), l = lineOf(e);
+          if (l) prims.push({ t: "l", vis: lt === "A", a: toV(l.x1, l.y1), b: toV(l.x2, l.y2) });
+          else { const n = nums(e.getAttribute("d")); prims.push({ t: "c", vis: lt === "A", c: toV(n[0] - n[2], n[1]), r: n[2] / k }); } }
+        // (1) each drawn primitive sits on a real edge of the right kind
+        const probe = (p, n) => { const d = 0.12, a = RAY[view](p[0] + n[0] * d, p[1] + n[1] * d), b = RAY[view](p[0] - n[0] * d, p[1] - n[1] * d); return diff(a, b); };
+        for (const q of prims) { const pts = []; if (q.t === "l") { const L0 = Math.hypot(q.b[0] - q.a[0], q.b[1] - q.a[1]), u = [(q.b[0] - q.a[0]) / L0, (q.b[1] - q.a[1]) / L0];
+            for (let s = 0.8; s < L0 - 0.8; s += 1.5) pts.push([[q.a[0] + u[0] * s, q.a[1] + u[1] * s], [-u[1], u[0]]]); }
+          else for (let i = 0; i < 16; i++) { const a = i / 16 * 2 * Math.PI; pts.push([[q.c[0] + q.r * Math.cos(a), q.c[1] + q.r * Math.sin(a)], [Math.cos(a), Math.sin(a)]]); }
+          let wrong = 0, kind = 0; for (const [p, n] of pts) { const d = probe(p, n); if (!d) wrong++; else if (q.vis ? d !== "front" && d !== "both" : d !== "back") kind++; }
+          if (pts.length && wrong > pts.length * 0.25) bad.push(`${view}: line where the object has no edge`); else if (pts.length && kind > pts.length * 0.25) bad.push(`${view}: ${q.vis ? "hidden edge drawn visible" : "visible edge drawn hidden"}`); }
+        // (2) every real edge is drawn (grid scan)
+        const near = (m, vis, tol) => prims.some((q) => (vis ? q.vis : true) && (q.t === "l" ? (() => { const ax = q.b[0] - q.a[0], ay = q.b[1] - q.a[1], L2 = ax * ax + ay * ay, t = Math.max(0, Math.min(1, ((m[0] - q.a[0]) * ax + (m[1] - q.a[1]) * ay) / L2)); return Math.hypot(m[0] - q.a[0] - ax * t, m[1] - q.a[1] - ay * t) < tol; })() : Math.abs(Math.hypot(m[0] - q.c[0], m[1] - q.c[1]) - q.r) < tol));
+        const [w, h] = SZ[view], st = 0.5, nx = Math.ceil((w + 2) / st), ny = Math.ceil((h + 2) / st), G = []; for (let i = 0; i < nx; i++) { G.push([]); for (let j = 0; j < ny; j++) G[i].push(RAY[view](-1 + 0.13 + i * st, -1 + 0.13 + j * st)); }
+        let miss = 0; for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) for (const [di, dj] of [[1, 0], [0, 1]]) { if (i + di >= nx || j + dj >= ny) continue; const d = diff(G[i][j], G[i + di][j + dj]); if (!d) continue;
+          const m = [-1 + 0.13 + (i + di / 2) * st, -1 + 0.13 + (j + dj / 2) * st]; if (!near(m, d !== "back", d === "back" ? 1.6 : 0.7)) miss++; }
+        if (miss > 3) bad.push(`${view}: ${miss} edge points not drawn`); }
+      out.push(R("ortho", "Views = 3D solid: every line on a real edge (visible/hidden right), no edge missing, views aligned", !bad.length, [...new Set(bad)].slice(0, 3).join(" · ") || "3 views match the solid")); }
+    /* ---- job-specific: orthographic projection checks (1st angle) ---- */
+    if (ctx.res && ctx.res.views && (want("views"))) {
+      const { k, S } = ctx.res.views; const bad = [];
+      const F = all.filter((e) => e.getAttribute("data-view") === "front"), T = all.filter((e) => e.getAttribute("data-view") === "top");
+      const ext = (els) => { let x1 = 1e9, y1 = 1e9, x2 = -1e9, y2 = -1e9; els.filter((e) => e.getAttribute("data-lt") === "A").forEach((e) => { const b = e.getBBox(); x1 = Math.min(x1, b.x); y1 = Math.min(y1, b.y); x2 = Math.max(x2, b.x + b.width); y2 = Math.max(y2, b.y + b.height); }); return { x1, y1, x2, y2 }; };
+      const ef = ext(F), et = ext(T);
+      if (!(et.y1 > ef.y2)) bad.push("top view not below front view");
+      if (!(near(ef.x1, et.x1) && near(ef.x2, et.x2))) bad.push("FV/TV x-extents differ");
+      if (!near(ef.x2 - ef.x1, S.W * k) || !near(ef.y2 - ef.y1, S.H * k)) bad.push("FV size ≠ W×H");
+      if (!near(et.y2 - et.y1, S.D * k)) bad.push("TV depth ≠ D");
+      const expHidden = S.holes.filter((h) => h.axis === "z").length * 2;
+      const hidF = F.filter((e) => e.getAttribute("data-lt") === "F").map(lineOf).filter(Boolean);
+      if (hidF.length !== expHidden) bad.push(`FV hidden lines ${hidF.length} ≠ ${expHidden}`);
+      const circ = T.filter((e) => e.getAttribute("data-role") === "hole").map((e) => { const b = e.getBBox(); return { cx: b.x + b.width / 2, r: b.width / 2 }; });
+      for (const h of hidF) { if (!circ.some((c) => near(h.x1, c.cx - c.r) || near(h.x1, c.cx + c.r))) bad.push(`hidden x ${h.x1.toFixed(2)} not aligned with TV circle`); }
+      const vF = F.filter((e) => e.getAttribute("data-lt") === "A").map(lineOf).filter((l) => l && near(l.x1, l.x2, 1e-6));
+      for (const l of vF) { const hasT = T.some((e) => { const q = lineOf(e); if (q && near(q.x1, q.x2, 1e-6) && near(q.x1, l.x1)) return true; return false; }) || circ.some((c) => near(l.x1, c.cx - c.r) || near(l.x1, c.cx + c.r));
+        if (!hasT) bad.push(`FV edge x ${l.x1.toFixed(2)} has no TV partner`); }
+      out.push(R("views", "1st angle: TV below FV; projector alignment ±0.2; sizes & hidden edges = 3D model", !bad.length, bad.slice(0, 3).join(" · ") || `k=${k}, ${hidF.length} hidden, aligned`));
+    }
+    if (ctx.res && ctx.res.board && want("scalefit")) { const b = ctx.res.board; const rect = all.find((e) => meta(e).board); const r = rect && rectOf(rect);
+      const kk = scaleK(b.sc), idx = STD_SCALES.findIndex((s) => s[0] === b.sc[0] && s[1] === b.sc[1]);
+      const fits = (k) => b.W * k + b.pad.l + b.pad.r <= b.sw + 1e-9 && b.H * k + b.pad.t + b.pad.b <= b.A.h + 1e-9;
+      const largerFits = idx > 0 && fits(scaleK(STD_SCALES[idx - 1]));
+      out.push(R("scalefit", "Largest standard scale that fits; drawn size = true size × scale", r && near(r.w, b.W * kk) && near(r.h, b.H * kk) && fits(kk) && !largerFits, r ? `${b.sc.join(":")} → ${r.w.toFixed(1)}×${r.h.toFixed(1)}` : "missing")); }
+    if (ctx.res && ctx.res.plate && want("scalefit")) { const p = ctx.res.plate; out.push(R("scalefit", "Plate drawn at a standard scale (true 120×70)", near(p.w / p.k, 120) && near(p.h / p.k, 70) && STD_SCALES.some((s) => near(scaleK(s), p.k, 1e-9)), `k=${p.k}`)); }
+    return out;
+  }
+
+  /* ---- offscreen renderer ---- */
+  let off = null;
+  function offscreen() { if (!off) { off = document.createElementNS(SVGNS, "svg"); off.setAttribute("id", "valsvg"); off.style.cssText = "position:absolute;left:-20000px;top:0;width:420px;height:297px;visibility:hidden"; document.body.appendChild(off); } return off; }
+  function validateJob(ji, paper, params) {
+    const B = buildJob(ji, paper, params); const svg = offscreen();
+    renderStatic(svg, B.L, B.items.filter((i) => i.s >= -1));
+    return { rules: run(svg, { L: B.L, res: B.res, ji }), B };
+  }
+  /* ---- self-test: deliberately broken drawings (defined per sheet) must FAIL ---- */
+  function selfTest() {
+    return (SHEET.selfTests || []).map((t) => { const B = buildJob(t.job, "A3", null); const svg = offscreen(); renderStatic(svg, B.L, B.items.filter((i) => i.s >= -1));
+      const before = run(svg, { L: B.L, res: B.res }, t.rule)[0]; let after; try { t.mut(svg); after = run(svg, { L: B.L, res: B.res }, t.rule)[0]; } catch (e) { after = { pass: true, val: "error " + e.message }; }
+      return { name: t.name, rule: t.rule, cleanPass: before && before.pass, caught: after && !after.pass, val: after ? after.val : "" }; });
+  }
+  return { run, validateJob, selfTest, h: { nums, meta, lineOf, rectOf } };
+
+})();
+/* =====================================================================
+   10. UI – state, steps, animation, Draw-Along, levels, zoom, narration
+   ===================================================================== */
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const LSKEY = SHEET.ls;
+const I18N = {}; for (const l of ["en", "hi", "ml"]) I18N[l] = { ui: Object.assign({}, CORE_I18N[l].ui, { appTitle: SHEET_I18N[l].appTitle }), tools: CORE_I18N[l].tools, jobs: SHEET_I18N[l].jobs, quiz: SHEET_I18N[l].quiz };
+const ST = { lang: "en", theme: "light", fs: 1, paper: "A3", job: 0, step: 0, level: 1, along: false, final: false, tab: "steps", params: { W: 300, H: 200 }, prog: {}, rate: 1 };
+try { const sv = JSON.parse(localStorage.getItem(LSKEY) || "{}"); if (sv.alongV !== 2) delete sv.along; Object.assign(ST, sv); } catch (e) {}
+ST.final = false; ST.step = Math.max(0, ST.step | 0);
+const save = () => { try { localStorage.setItem(LSKEY, JSON.stringify({ lang: ST.lang, theme: ST.theme, fs: ST.fs, paper: ST.paper, job: ST.job, level: ST.level, along: ST.along, alongV: 2, tab: ST.tab, params: ST.params, prog: ST.prog, rate: ST.rate })); } catch (e) {} };
+const T = () => I18N[ST.lang], U = () => I18N[ST.lang].ui;
+const JT = (ji) => I18N[ST.lang].jobs[JOBS[ji].id];
+const fmt = (s, o) => s.replace(/\{(\w+)\}/g, (m, k) => (o[k] !== undefined ? o[k] : m));
+let CUR = null, VAL = null, hinted = new Set(), playing = false, animToken = 0, revealed = false, examEnd = 0, examTimer = null;
+const svg = $("#sheet");
+
+/* ---------------- tool icons (instrument cues) ---------------- */
+const ICON = {
+  board: '<rect x="3" y="6" width="24" height="19" rx="1" fill="#e9d8a6" stroke="#333"/><rect x="7" y="9" width="16" height="12" fill="#fff" stroke="#333"/><rect x="5" y="4" width="4" height="4" fill="#888"/><rect x="21" y="4" width="4" height="4" fill="#888"/>',
+  drafter: '<rect x="6" y="20" width="21" height="4" fill="#cfe3f7" stroke="#0b5cad"/><rect x="6" y="3" width="4" height="21" fill="#cfe3f7" stroke="#0b5cad"/><circle cx="8" cy="22" r="2.4" fill="#0b5cad"/>',
+  set45: '<path d="M4 26 L26 26 L4 4 Z" fill="#d7f0dd" stroke="#15803d"/><path d="M9 21 L16 21 L9 14 Z" fill="none" stroke="#15803d"/>',
+  set3060: '<path d="M4 26 L27 26 L4 9 Z" fill="#fde7c8" stroke="#b45309"/><path d="M8 22 L15 22 L8 17 Z" fill="none" stroke="#b45309"/>',
+  protractor: '<path d="M3 24 A12 12 0 0 1 27 24 Z" fill="#e0f2fe" stroke="#0369a1"/><path d="M15 24 L22 14" stroke="#0369a1"/>',
+  compass: '<circle cx="15" cy="5" r="2.5" fill="#444"/><path d="M15 6 L7 27 M15 6 L23 27" stroke="#444" stroke-width="2"/><path d="M23 27 L24 29" stroke="#111" stroke-width="2"/>',
+  divider: '<circle cx="15" cy="5" r="2.5" fill="#444"/><path d="M15 6 L8 28 M15 6 L22 28" stroke="#444" stroke-width="2"/>',
+  curve: '<path d="M4 22 C6 6 16 4 20 10 C24 16 27 12 27 6 L27 24 C20 26 10 28 4 22 Z" fill="#e0e7ff" stroke="#4338ca"/>',
+  scale: '<rect x="2" y="11" width="26" height="8" fill="#fff7d6" stroke="#333"/><path d="M5 11v3M8 11v4M11 11v3M14 11v5M17 11v3M20 11v4M23 11v3M26 11v5" stroke="#333"/>',
+  pencil: '<path d="M6 24 L21 5 L25 8 L10 27 Z" fill="#facc15" stroke="#333"/><path d="M6 24 L5 29 L10 27" fill="#f1d5a7" stroke="#333"/><path d="M5 29 L6.3 27.4" stroke="#111" stroke-width="2"/>',
+  eraser: '<rect x="5" y="11" width="20" height="10" rx="2" fill="#fda4af" stroke="#333"/>'
+};
+const iconSVG = (k) => `<svg viewBox="0 0 30 30" aria-hidden="true">${ICON[k] || ICON.pencil}</svg>`;
+
+/* ---------------- build / validate current ---------------- */
+function rebuild() {
+  CUR = buildJob(ST.job, ST.paper, ST.params); if (isMob()) VB = null;
+  const v = V.validateJob(ST.job, ST.paper, ST.params); VAL = v.rules;
+  const fails = VAL.filter((r) => !r.pass).length;
+  const eb = $("#errBanner"); if (fails) { eb.textContent = fmt(U().errors, { n: fails }); eb.classList.remove("hidden"); } else eb.classList.add("hidden");
+}
+const nSteps = () => JOBS[ST.job].steps.length;
+
+/* ---------------- which items are visible ---------------- */
+function itemsNow() {
+  const it = CUR.items;
+  if (ST.final || revealed) return it.filter((i) => i.s >= -1);
+  if (ST.level === 3) return it.filter((i) => i.s === -1);
+  if (ST.level === 2) return it.filter((i) => i.s === -1 || (hinted.has(i.s) && i.s <= ST.step));
+  return it.filter((i) => i.s >= -1 && i.s <= ST.step);
+}
+function drawSheet(animate, slow) {
+  document.body.classList.toggle("paper-A4", ST.paper === "A4");
+  renderStatic(svg, CUR.L, itemsNow());
+  applyVB(); sizeSheet();
+  $("#scaleTag").textContent = `${ST.paper} · ${U().jobScale}: ${CUR.res.scale}`;
+  const show = !ST.final && !revealed && (ST.level === 1 || (ST.level === 2 && hinted.has(ST.step)));
+  if (animate && show) return animateStep(ST.step, slow);
+  return Promise.resolve();
+}
+
+/* ---------------- step animation (stroke drawing via masks) ---------------- */
+function animateStep(s, slow) {
+  const token = ++animToken;
+  const els = $$(`#drawing [data-s="${s}"]`, svg);
+  if (!els.length) return Promise.resolve();
+  els.forEach((e) => e.classList.add("new"));
+  const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const defs = document.createElementNS(SVGNS, "defs"); svg.insertBefore(defs, svg.firstChild);
+  const aid = document.createElementNS(SVGNS, "g"); aid.setAttribute("id", "aid"); svg.appendChild(aid);
+  const job = JOBS[ST.job], tool = (job.steps[s] || {}).tool || "pencil";
+  const masks = els.map((e, i) => {
+    const m = document.createElementNS(SVGNS, "mask"); m.setAttribute("id", "mk" + i); m.setAttribute("maskUnits", "userSpaceOnUse");
+    m.setAttribute("x", -5); m.setAttribute("y", -5); m.setAttribute("width", CUR.L.W + 10); m.setAttribute("height", CUR.L.H + 10);
+    const p = document.createElementNS(SVGNS, "path"); p.setAttribute("d", e.getAttribute("d")); p.setAttribute("fill", "none"); p.setAttribute("stroke", "#fff");
+    p.setAttribute("stroke-width", e.getAttribute("data-lt") === "T" ? 2.5 : 4); p.setAttribute("stroke-linecap", "round");
+    let len = 1; try { len = Math.max(0.5, p.getTotalLength ? (e.getTotalLength() || 1) : 1); } catch (er) {}
+    p.setAttribute("stroke-dasharray", `${len} ${len + 10}`); p.setAttribute("stroke-dashoffset", len);
+    m.appendChild(p); defs.appendChild(m); e.setAttribute("mask", `url(#mk${i})`);
+    return { e, p, len };
+  });
+  // compass point aid for circles
+  els.forEach((e) => { const m = JSON.parse(e.getAttribute("data-m") || "{}"); if ((m.t === "C" || m.t === "Arc") && e.getAttribute("data-role") !== "sym" && !m.noAid) {
+    const c = document.createElementNS(SVGNS, "circle"); c.setAttribute("cx", m.cx); c.setAttribute("cy", m.cy); c.setAttribute("r", 1.2); c.setAttribute("fill", "#DC2626"); aid.appendChild(c);
+    const t = document.createElementNS(SVGNS, "text"); t.setAttribute("x", m.cx + 2); t.setAttribute("y", m.cy - 2); t.setAttribute("font-size", 4); t.setAttribute("fill", "#DC2626"); t.setAttribute("font-family", "Noto Sans");
+    const kk = CUR.res.k || (CUR.res.views ? CUR.res.views.k : CUR.res.plate ? CUR.res.plate.k : 1); t.textContent = "R " + f3(m.r / kk); aid.appendChild(t); } });
+  const finish = () => { masks.forEach((o) => o.e.removeAttribute("mask")); defs.remove(); aid.remove(); $("#tool").style.display = "none";
+    setTimeout(() => els.forEach((e) => e.classList.remove("new")), 1500); };
+  if (reduce) { finish(); return Promise.resolve(); }
+  const total = masks.reduce((a, o) => a + o.len, 0);
+  let durs = masks.map((o) => Math.min(900, Math.max(110, o.len * 14)));
+  const sum = durs.reduce((a, b) => a + b, 0), cap = slow ? 9000 : 3200;
+  if (sum > cap) durs = durs.map((d) => d * cap / sum); if (slow) durs = durs.map((d) => d * 2.5);
+  const toolEl = $("#tool"); toolEl.innerHTML = ICON[tool === "compass" ? "compass" : "pencil"]; toolEl.style.display = "block";
+  return new Promise((res) => {
+    let i = 0, t0 = performance.now();
+    const box = $("#sheetBox").getBoundingClientRect();
+    function frame(now) {
+      if (token !== animToken) { finish(); return res(); }
+      if (i >= masks.length) { finish(); return res(); }
+      const o = masks[i], d = durs[i], f = Math.min(1, (now - t0) / d);
+      o.p.setAttribute("stroke-dashoffset", o.len * (1 - f));
+      try { const pt = o.e.getPointAtLength(o.len * f), ctm = o.e.getScreenCTM(); const sp = new DOMPoint(pt.x, pt.y).matrixTransform(ctm); const b = $("#sheetBox").getBoundingClientRect();
+        toolEl.style.left = (sp.x - b.left) + "px"; toolEl.style.top = (sp.y - b.top) + "px"; } catch (er) {}
+      if (f >= 1) { o.p.setAttribute("stroke-dashoffset", 0); i++; t0 = now; }
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  });
+}
+
+/* ---------------- caption ---------------- */
+function checkValue(chk) { return typeof chk.v === "function" ? f3(chk.v(CUR)) : chk.v; }
+function updateCaption() {
+  const u = U(), job = JOBS[ST.job], st = job.steps[ST.step], tx = JT(ST.job).steps[ST.step], n = nSteps();
+  const last = ST.step === n - 1;
+  $("#stepBadge").textContent = ST.level === 3 ? "⏱" : `${u.step} ${ST.step + 1}/${n}`;
+  if (ST.final || revealed) { $("#capTitle").textContent = u.finalView; $("#capText").textContent = JT(ST.job).name; $("#capWhy").textContent = ""; }
+  else if (ST.level === 3) { $("#capTitle").textContent = JT(ST.job).name; $("#capText").textContent = u.examMode; $("#capWhy").textContent = ""; }
+  else if (ST.level === 2) { $("#capTitle").textContent = tx[0]; $("#capText").textContent = `${st.meas}  ·  ${st.form}`; $("#capWhy").textContent = hinted.has(ST.step) ? tx[1] : u.hintMode; }
+  else { $("#capTitle").textContent = tx[0] + (last && ST.prog[job.id] && ST.prog[job.id].l1 ? "  ·  " + u.complete : ""); $("#capText").textContent = tx[1]; $("#capWhy").textContent = `${u.why} ${tx[2]}`; }
+  $("#cue").innerHTML = `${iconSVG(st.tool)}<div><b>${T().tools[st.tool] || ""}</b><br>${u.pencil}: <span class="pg">${st.pg}</span> · ${st.meas}</div>`;
+  $("#cue").classList.toggle("hidden", ST.level === 3 || ST.final || revealed);
+  $("#prevBtn").disabled = ST.level === 3 || ST.step === 0 || ST.final;
+  $("#nextBtn").disabled = ST.level === 3 || ST.final || (last && isDone());
+  $("#playBtn").disabled = ST.level === 3 || ST.final;
+  $("#playBtn").textContent = playing ? "⏸" : "▶";
+  $("#hintBtn").classList.toggle("hidden", ST.level !== 2);
+  $("#finalBtn").textContent = ST.final ? u.exitFinal : u.finalView;
+  $("#finalBtn").classList.toggle("on", ST.final);
+  document.documentElement.style.setProperty("--capH", $("#caption").offsetHeight + "px");
+  renderStepsList(); highlightDimsRow();
+}
+const isDone = () => { const p = ST.prog[JOBS[ST.job].id] || {}; return ST.level === 1 ? !!p.l1 : ST.level === 2 ? !!p.l2 : false; };
+
+/* ---------------- step navigation ---------------- */
+async function showStep(animate, slow) {
+  hideAlong(); updateCaption();
+  await drawSheet(animate, slow);
+  if (ST.level === 3 || ST.final) return;
+  if (animate) speakStep();
+  if (ST.step === nSteps() - 1) markDone();
+  if (ST.along && animate && (ST.level === 1 || hinted.has(ST.step))) showAlong();
+  else if (playing) { await waitNarration(2200); if (playing) next(); }
+}
+function next() {
+  if (ST.final || ST.level === 3) return;
+  if (ST.step < nSteps() - 1) { ST.step++; save(); showStep(true); }
+  else { markDone(); playing = false; updateCaption(); }
+}
+function prev() { if (ST.step > 0) { ST.step--; playing = false; save(); showStep(true); } }
+function gotoStep(i) { ST.step = i; playing = false; save(); showStep(true); }
+function markDone() {
+  const id = JOBS[ST.job].id; ST.prog[id] = ST.prog[id] || {};
+  if (ST.level === 1) ST.prog[id].l1 = true; if (ST.level === 2) ST.prog[id].l2 = true; save();
+  if (JOBS.every((j) => ST.prog[j.id] && ST.prog[j.id].l1)) { try { const c = JSON.parse(localStorage.getItem("cits_ed_done") || "{}"); c[SHEET.key] = true; localStorage.setItem("cits_ed_done", JSON.stringify(c)); } catch (e) {} }
+  renderLevels();
+}
+
+/* ---------------- Draw-Along panel ---------------- */
+const syncCap = () => document.documentElement.style.setProperty("--capH", $("#caption").offsetHeight + "px");
+function showAlong() {
+  syncCap();
+  const u = U(), st = JOBS[ST.job].steps[ST.step], tx = JT(ST.job).steps[ST.step], box = $("#along");
+  let h = `<div class="msg">✍ ${u.nowDraw}</div>`;
+  if (st.chk && tx[3]) h += `<div class="chk">📏 ${fmt(u.measure, { what: tx[3], v: checkValue(st.chk), tol: st.chk.tol })}</div><div class="btns"><button class="cbtn pri" id="alYes">${u.yes}</button><button class="cbtn" id="alNo">${u.noShow}</button></div>`;
+  else h += `<div class="btns"><button class="cbtn pri" id="alDone">${u.done}</button></div>`;
+  box.innerHTML = h; box.classList.remove("hidden");
+  const go = () => { hideAlong(); if (playing) setTimeout(next, 300); };
+  if ($("#alDone")) $("#alDone").onclick = go;
+  if ($("#alYes")) $("#alYes").onclick = go;
+  if ($("#alNo")) $("#alNo").onclick = async () => { hideAlong(); zoomToStep(); await drawSheet(true, true); showAlong(); };
+}
+function hideAlong() { $("#along").classList.add("hidden"); }
+
+/* ---------------- zoom / pan (viewBox) ---------------- */
+let VB = null;
+const isMob = () => window.innerWidth < 1024;
+function fitVB() { VB = { x: 0, y: 0, w: CUR.L.W, h: CUR.L.H };
+  if (isMob()) { if (!CUR.bb) { try { const t = staticSVG(CUR.items.filter((i) => i.s >= -1 && i.role !== "note"), CUR.L, "fig"); t.style.cssText = "position:absolute;left:-9999px;top:0;width:420px;height:297px"; document.body.appendChild(t); const b = t.querySelector("#drawing").getBBox(); t.remove(); CUR.bb = [b.x, b.y, b.x + b.width, b.y + b.height]; } catch (er) { CUR.bb = [0, 0, 0, 0]; } }
+    const [x1, y1, x2, y2] = CUR.bb;
+    if (x2 > x1) { const p = 4; VB = { x: x1 - p, y: y1 - p, w: x2 - x1 + 2 * p, h: y2 - y1 + 2 * p }; } }
+  VB.full = CUR && CUR.L.id; VB.fit = true; }
+function applyVB() { if (!VB || VB.full !== CUR.L.id) { if (!VB || VB.w > CUR.L.W + 1) fitVB(); VB.full = CUR.L.id; }
+  svg.setAttribute("viewBox", `${f3(VB.x)} ${f3(VB.y)} ${f3(VB.w)} ${f3(VB.h)}`);
+  const r = svg.getBoundingClientRect(); if (r.width) { const ppm = Math.min(r.width / VB.w, r.height / VB.h); svg.style.setProperty("--minw", f3(1 / ppm) + "px"); }
+  svg.classList.toggle("zoomed", !VB.fit && VB.w < CUR.L.W - 0.5); sizeMobBox(); }
+function zoomAt(f, cx, cy) {
+  VB.fit = false; const z = CUR.L.W / VB.w * f; if (z < 0.5 || z > 8) return;
+  const nw = VB.w / f, nh = VB.h / f; VB.x = cx - (cx - VB.x) / f; VB.y = cy - (cy - VB.y) / f; VB.w = nw; VB.h = nh; applyVB();
+}
+function zoomToStep() { const els = $$(`#drawing [data-s="${ST.step}"]`, svg); if (!els.length) return; let x1 = 1e9, y1 = 1e9, x2 = -1e9, y2 = -1e9;
+  els.forEach((e) => { const b = e.getBBox(); x1 = Math.min(x1, b.x); y1 = Math.min(y1, b.y); x2 = Math.max(x2, b.x + b.width); y2 = Math.max(y2, b.y + b.height); });
+  const pad = 12, w = Math.max(x2 - x1 + 2 * pad, CUR.L.W / 6), h = w * CUR.L.H / CUR.L.W; VB = { x: (x1 + x2) / 2 - w / 2, y: (y1 + y2) / 2 - h / 2, w, h, full: CUR.L.id, fit: false }; applyVB(); }
+const svgPt = (cx, cy) => { const p = new DOMPoint(cx, cy).matrixTransform(svg.getScreenCTM().inverse()); return [p.x, p.y]; };
+(function pointerZoom() {
+  const ptrs = new Map(); let last = null, pinch0 = null, tapT = 0, tapP = null;
+  svg.addEventListener("pointerdown", (e) => { svg.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]); last = [e.clientX, e.clientY];
+    if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch0 = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), vb: { ...VB }, c: svgPt((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) }; } });
+  svg.addEventListener("pointermove", (e) => { if (!ptrs.has(e.pointerId)) return; ptrs.set(e.pointerId, [e.clientX, e.clientY]);
+    if (ptrs.size === 2 && pinch0) { const [a, b] = [...ptrs.values()]; const d = Math.hypot(a[0] - b[0], a[1] - b[1]); const f = d / pinch0.d;
+      const nw = Math.min(CUR.L.W * 2, Math.max(CUR.L.W / 8, pinch0.vb.w / f)), nh = nw * pinch0.vb.h / pinch0.vb.w;
+      VB = { x: pinch0.c[0] - (pinch0.c[0] - pinch0.vb.x) * nw / pinch0.vb.w, y: pinch0.c[1] - (pinch0.c[1] - pinch0.vb.y) * nh / pinch0.vb.h, w: nw, h: nh, full: CUR.L.id, fit: false }; applyVB(); }
+    else if (ptrs.size === 1 && svg.classList.contains("zoomed") && last) { const r = svg.getBoundingClientRect(), ppm = Math.min(r.width / VB.w, r.height / VB.h);
+      VB.x -= (e.clientX - last[0]) / ppm; VB.y -= (e.clientY - last[1]) / ppm; last = [e.clientX, e.clientY]; applyVB(); } });
+  const up = (e) => { ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch0 = null;
+    if (e.type === "pointerup" && ptrs.size === 0) { const now = Date.now(); if (now - tapT < 320 && tapP && Math.hypot(e.clientX - tapP[0], e.clientY - tapP[1]) < 25) {
+      if (svg.classList.contains("zoomed")) { fitVB(); applyVB(); } else { const p = svgPt(e.clientX, e.clientY); zoomAt(2, p[0], p[1]); } tapT = 0; } else { tapT = now; tapP = [e.clientX, e.clientY]; } } };
+  svg.addEventListener("pointerup", up); svg.addEventListener("pointercancel", up);
+  svg.addEventListener("wheel", (e) => { if (!e.ctrlKey) return; e.preventDefault(); const p = svgPt(e.clientX, e.clientY); zoomAt(e.deltaY < 0 ? 1.2 : 1 / 1.2, p[0], p[1]); }, { passive: false });
+})();
+function sizeMobBox() { const box = $("#sheetBox"); if (!box || !isMob() || !VB) return;
+  const w = box.clientWidth || window.innerWidth, ar = VB.fit ? VB.w / VB.h : CUR.L.W / CUR.L.H, h = Math.min(Math.max(w / ar, w * 0.45), window.innerHeight * 0.55);
+  box.style.aspectRatio = "auto"; box.style.height = h + "px"; }
+function sizeSheet() {
+  const box = $("#sheetBox"), wrap = $("#sheetWrap"); const ar = CUR.L.W / CUR.L.H;
+  if (window.innerWidth >= 1024) { const W = wrap.clientWidth - 16, H = wrap.clientHeight - 8; let w = W, h = w / ar; if (h > H) { h = H; w = h * ar; } box.style.width = w + "px"; box.style.height = h + "px"; }
+  else { box.style.width = "100%"; sizeMobBox(); }
+  const r = svg.getBoundingClientRect(); if (r.width && VB) { const ppm = Math.min(r.width / VB.w, r.height / VB.h); svg.style.setProperty("--minw", f3(1 / ppm) + "px"); }
+}
+
+/* ---------------- narration ---------------- */
+let voices = [];
+const loadVoices = () => { try { voices = speechSynthesis.getVoices(); } catch (e) { voices = []; } };
+if ("speechSynthesis" in window) { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
+const LCODE = { en: "en-IN", hi: "hi-IN", ml: "ml-IN" };
+function voiceFor(l) { return voices.find((v) => v.lang && v.lang.toLowerCase().replace("_", "-").startsWith(l + "-")) || voices.find((v) => v.lang && v.lang.toLowerCase().startsWith(l)); }
+let speakingUntil = 0;
+setTimeout(() => { const w = $("#ttsWarn"); w.style.cursor = "pointer"; w.onclick = () => { speak.dismissed[ST.lang] = true; w.classList.add("hidden"); document.documentElement.style.setProperty("--capH", $("#caption").offsetHeight + "px"); }; }, 0);
+function speak(text) {
+  speak.dismissed = speak.dismissed || {};
+  const w = $("#ttsWarn");
+  if (!("speechSynthesis" in window)) { if (!speak.dismissed.none) { speak.dismissed.none = true; w.textContent = fmt(U().ttsMissing, { lang: U().langName }); w.classList.remove("hidden"); syncCap(); setTimeout(() => { w.classList.add("hidden"); syncCap(); }, 6000); } return; }
+  if (!voices.length) { loadVoices(); if (!voices.length && !speak._retry) { speak._retry = true; setTimeout(() => { speak._retry = false; loadVoices(); speak(text); }, 1200); return; } }
+  speechSynthesis.cancel(); const v = voiceFor(ST.lang);
+  if (!v && ST.lang !== "en") { let seen = {}; try { seen = JSON.parse(localStorage.getItem("cits_tts_seen") || "{}"); } catch (e) {}
+    if (!speak.dismissed[ST.lang] && !seen[ST.lang]) { w.textContent = fmt(U().ttsMissing, { lang: U().langName }) + "  ✕"; w.classList.remove("hidden"); syncCap();
+      speak.dismissed[ST.lang] = true; seen[ST.lang] = 1; try { localStorage.setItem("cits_tts_seen", JSON.stringify(seen)); } catch (e) {}
+      clearTimeout(speak._t); speak._t = setTimeout(() => { w.classList.add("hidden"); syncCap(); }, 6000); } return; }
+  w.classList.add("hidden");
+  const parts = text.split(/(?<=[.!?।])\s+/).filter(Boolean); speakingUntil = Date.now() + 60000;
+  parts.forEach((p, i) => { const ut = new SpeechSynthesisUtterance(p); ut.lang = LCODE[ST.lang]; if (v) ut.voice = v; ut.rate = ST.rate;
+    if (i === parts.length - 1) ut.onend = ut.onerror = () => { speakingUntil = 0; }; speechSynthesis.speak(ut); });
+}
+function speakStep() { const tx = JT(ST.job).steps[ST.step]; if (ST.level === 1) speak(`${tx[0]}. ${tx[1]}`); else if (ST.level === 2 && hinted.has(ST.step)) speak(`${tx[0]}. ${tx[1]}`); }
+function waitNarration(min) { return new Promise((res) => { const t0 = Date.now(); const iv = setInterval(() => { if (!playing || (Date.now() - t0 > min && (!speakingUntil || Date.now() > speakingUntil || !speechSynthesis.speaking))) { clearInterval(iv); res(); } }, 200); }); }
+
+/* =====================================================================
+   11. SIDE PANEL – jobs, tabs, panes
+   ===================================================================== */
+const TABS = ["see", "steps", "dims", "d3", "quiz", "sheet", "teach"];
+function renderChrome() {
+  const u = U(); document.documentElement.lang = ST.lang; $("#appTitle").textContent = u.appTitle; $("#top .ttl b").textContent = `SHEET ${SHEET.no} · CITS ELECTRICIAN`; document.title = `CITS ED | Sheet ${SHEET.no}: ${I18N.en.ui.appTitle}`;
+  $$("#langSeg button").forEach((b) => b.classList.toggle("on", b.dataset.l === ST.lang));
+  $$("#themeRow button").forEach((b) => b.classList.toggle("on", b.dataset.t === ST.theme));
+  $$("#fsRow button").forEach((b) => b.classList.toggle("on", +b.dataset.f === ST.fs));
+  $$("[data-i]").forEach((e) => { const k = e.dataset.i; if (u[k]) e.textContent = u[k]; });
+  document.body.className = `th-${ST.theme}` + (ST.paper === "A4" ? " paper-A4" : "");
+  document.documentElement.style.setProperty("--fs", ST.fs);
+  $("#jobChips").innerHTML = JOBS.map((j, i) => `<button data-j="${i}" class="${i === ST.job ? "on" : ""}">${i + 1}. ${JT(i).name}${ST.prog[j.id] && ST.prog[j.id].l1 ? " ✓" : ""}</button>`).join("");
+  $$("#jobChips button").forEach((b) => (b.onclick = () => selectJob(+b.dataset.j)));
+  $("#tabs").innerHTML = TABS.map((t) => `<button data-t="${t}" class="${t === ST.tab ? "on" : ""}">${u.tabs[t]}</button>`).join("");
+  $$("#tabs button").forEach((b) => (b.onclick = () => { ST.tab = b.dataset.t; save(); renderChrome(); renderPane(); }));
+}
+function renderPane() {
+  const p = $("#panes"); p.innerHTML = `<div class="pane" id="pane"></div>`; const el = $("#pane");
+  ({ see: paneSee, steps: paneSteps, dims: paneDims, d3: pane3D, quiz: paneQuiz, sheet: paneSheet, teach: paneTeach })[ST.tab](el);
+}
+function staticSVG(items, L, cls) { const s = document.createElementNS(SVGNS, "svg"); s.setAttribute("class", cls || "thumb mini"); s.setAttribute("viewBox", `0 0 ${L.W} ${L.H}`); renderStatic(s, L, items); return s; }
+
+function paneSee(el) {
+  const u = U(), jt = JT(ST.job);
+  el.innerHTML = `<h3>${jt.name}</h3><p class="big">${jt.see}</p><div id="seeImg"></div><div class="card"><b>${u.givenData}</b><ul>${JOBS[ST.job].given.map((g) => `<li>${g}</li>`).join("")}</ul></div><div class="btnrow"><button class="btn pri" id="seeGo">${u.seeStart}</button></div>`;
+  $("#seeImg").appendChild(staticSVG(CUR.items.filter((i) => i.s >= -1), CUR.L));
+  $("#seeGo").onclick = () => { ST.tab = "steps"; ST.step = 0; save(); renderChrome(); renderPane(); showStep(true); };
+}
+function renderLevels() {
+  const box = $("#lvlBox"); if (!box) return; const u = U(), p = ST.prog[JOBS[ST.job].id] || {};
+  box.innerHTML = u.levels.map((n, i) => { const lv = i + 1, unlocked = lv === 1 || (lv === 2 && p.l1) || (lv === 3 && p.l2);
+    return `<button data-l="${lv}" class="${ST.level === lv ? "on" : ""}" ${unlocked ? "" : "disabled title='" + u.locked + "'"}>${n}${unlocked ? "" : " 🔒"}</button>`; }).join("");
+  $$("button", box).forEach((b) => (b.onclick = () => setLevel(+b.dataset.l)));
+}
+function setLevel(lv) { ST.level = lv; ST.step = 0; hinted.clear(); revealed = false; playing = false; stopExam(); save(); renderPane(); showStep(lv !== 3); }
+function paneSteps(el) {
+  const u = U(), job = JOBS[ST.job];
+  let h = `<div class="lvl" id="lvlBox"></div>`;
+  if (ST.level !== 3) h += `<label class="switch"><input type="checkbox" id="alongChk" ${ST.along ? "checked" : ""}> ${u.drawAlong}</label>`;
+  if (job.id === "scales") h += `<div class="card"><div class="slider"><label>${u.boardW}: <b id="wv">${ST.params.W}</b></label><input type="range" id="sW" min="100" max="1200" step="10" value="${ST.params.W}"></div>
+    <div class="slider"><label>${u.boardH}: <b id="hv">${ST.params.H}</b></label><input type="range" id="sH" min="100" max="900" step="10" value="${ST.params.H}"></div>
+    <div>${u.chosenScale}: <b id="scv">${CUR.res.board.sc.join(" : ")}</b> – ${u.scaleWhy}</div></div>`;
+  if (ST.level === 3) h += `<div class="card"><p>${u.examMode}</p><div class="timer" id="exT">20:00</div><div class="btnrow"><button class="btn pri" id="exStart">${u.startTimer}</button><button class="btn" id="exRev">${u.reveal}</button></div>
+    <div><b>${u.givenData}</b><ul>${job.given.map((g) => `<li>${g}</li>`).join("")}</ul></div></div>`;
+  else h += `<ol class="steplist" id="stepList"></ol><div class="card" id="stepCard"></div>`;
+  el.innerHTML = h; renderLevels();
+  if ($("#alongChk")) $("#alongChk").onchange = (e) => { ST.along = e.target.checked; save(); };
+  if ($("#sW")) { const upd = () => { ST.params.W = +$("#sW").value; ST.params.H = +$("#sH").value; $("#wv").textContent = ST.params.W; $("#hv").textContent = ST.params.H; save(); rebuild(); $("#scv").textContent = CUR.res.board.sc.join(" : "); drawSheet(false); updateCaption(); };
+    $("#sW").oninput = upd; $("#sH").oninput = upd; }
+  if ($("#exStart")) { $("#exStart").onclick = startExam; $("#exRev").onclick = () => { revealed = true; stopExam(); drawSheet(false); updateCaption(); }; }
+  renderStepsList();
+}
+function renderStepsList() {
+  const ol = $("#stepList"); if (!ol) return; const u = U(), jt = JT(ST.job), job = JOBS[ST.job];
+  ol.innerHTML = jt.steps.map((s, i) => `<li><button data-i="${i}" class="${i === ST.step ? "on" : i < ST.step ? "done" : ""}">${i + 1}. ${s[0]}</button></li>`).join("");
+  $$("button", ol).forEach((b) => (b.onclick = () => gotoStep(+b.dataset.i)));
+  const st = job.steps[ST.step], tx = jt.steps[ST.step], card = $("#stepCard");
+  if (card) card.innerHTML = ST.level === 2 && !hinted.has(ST.step) ? `<b>${tx[0]}</b><p>${st.meas} · ${st.form}</p><p>${u.hintMode}</p>`
+    : `<b>${tx[0]}</b><p>${tx[1]}</p><p><i>${u.why}</i> ${tx[2]}</p><div class="cue">${iconSVG(st.tool)}<div><b>${T().tools[st.tool]}</b><br>${u.pencil}: <span class="pg">${st.pg}</span><br>${st.meas} · ${st.form}</div></div>`;
+}
+function startExam() { examEnd = Date.now() + 20 * 60000; stopExam(); examTimer = setInterval(() => { const t = Math.max(0, examEnd - Date.now()); const m = Math.floor(t / 60000), s = Math.floor(t / 1000) % 60;
+  const e = $("#exT"); if (e) e.textContent = `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`; if (t <= 0) { stopExam(); if (e) e.textContent = U().timeUp; markDone(); } }, 500); }
+function stopExam() { if (examTimer) clearInterval(examTimer); examTimer = null; }
+function paneDims(el) {
+  const u = U(), job = JOBS[ST.job], jt = JT(ST.job);
+  el.innerHTML = `<h3>${jt.name} – ${u.tabs.dims}</h3><p>${u.jobScale}: <b>${CUR.res.scale}</b> · ${ST.paper}</p><table class="dt"><thead><tr>${u.tableHead.map((h) => `<th>${h}</th>`).join("")}</tr></thead><tbody>${job.steps.map((s, i) => `<tr data-r="${i}"><td>${i + 1}</td><td>${jt.steps[i][0]}</td><td>${s.meas}</td><td>${s.form}</td><td><span class="pg">${s.pg}</span></td></tr>`).join("")}</tbody></table>`;
+  highlightDimsRow();
+}
+function highlightDimsRow() { $$("table.dt tr[data-r]").forEach((r) => r.classList.toggle("on", +r.dataset.r === ST.step)); }
+
+/* ---------------- quiz ---------------- */
+const quizFig = (id) => SHEET.quizFig(id);
+function gapCross(p) { const da = p.getAttribute("stroke-dasharray"); if (da) p.setAttribute("stroke-dashoffset", +da.split(" ")[0] / 2 + 1.25); }
+let QZ = null;
+function paneQuiz(el) {
+  const u = U(), en = I18N.en.quiz, Q = T().quiz;
+  if (!QZ) QZ = Q.map((q, i) => { const ord = q.o.map((_, j) => j).sort(() => Math.random() - 0.5); return { ord, ans: null }; });
+  const score = QZ.filter((q) => q.ans === 0).length, answered = QZ.filter((q) => q.ans !== null).length;
+  el.innerHTML = `<h3>${u.tabs.quiz} – ${u.quizScore}: ${score} / ${Q.length}</h3>` + Q.map((q, i) => `<div class="q" data-q="${i}"><b>${i + 1}. ${q.q}</b><div class="figbox"></div>${QZ[i].ord.map((j) => `<button class="opt ${QZ[i].ans === null ? "" : j === 0 ? "right" : QZ[i].ans === j ? "wrong" : ""}" data-o="${j}">${q.o[j]}</button>`).join("")}${QZ[i].ans !== null ? `<div class="why">${QZ[i].ans === 0 ? "✅" : "❌"} ${q.w}</div>` : ""}</div>`).join("") + (answered === Q.length ? `<div class="btnrow"><button class="btn pri" id="qRetry">${u.quizRetry}</button></div>` : "");
+  $$(".q", el).forEach((d) => { const i = +d.dataset.q; if (en[i].f) $(".figbox", d).appendChild(quizFig(en[i].f));
+    $$(".opt", d).forEach((b) => (b.onclick = () => { if (QZ[i].ans !== null) return; QZ[i].ans = +b.dataset.o; const y = window.scrollY, pt = $("#side").scrollTop; paneQuiz(el); window.scrollTo(0, y); $("#side").scrollTop = pt; })); });
+  if ($("#qRetry")) $("#qRetry").onclick = () => { QZ = null; paneQuiz(el); };
+}
+
+/* ---------------- teach ---------------- */
+const teachPair = () => SHEET.teachPair(JOBS[ST.job].id);
+function paneTeach(el) {
+  const u = U(), jt = JT(ST.job);
+  el.innerHTML = `<h3>${u.teachScript}</h3><div class="card big">${jt.teach.script}</div><div class="btnrow"><button class="btn" id="tSpeak">🔊</button></div><h3>${u.mistakes}</h3><ol>${jt.teach.mistakes.map((m) => `<li>${m}</li>`).join("")}</ol><div class="pair"><figure class="w" id="pw">✗ ${u.wrong}</figure><figure class="r" id="pr">✓ ${u.right}</figure></div>`;
+  const [a, b] = teachPair(); $("#pw").appendChild(a); $("#pr").appendChild(b);
+  $("#tSpeak").onclick = () => speak(jt.teach.script);
+}
+
+/* ---------------- worksheet: paper, print, photo self-check, rubric ---------------- */
+function paneSheet(el) {
+  const u = U();
+  el.innerHTML = `<h3>${u.tabs.sheet}</h3><div class="btnrow"><span>${u.paper}:</span><div class="seg" id="paperSeg"><button data-p="A3">A3</button><button data-p="A4">A4</button></div></div>
+  <div class="btnrow"><button class="btn" id="pWs">🖨 ${u.printWorksheet}</button><button class="btn" id="pAns">🖨 ${u.printAnswer}</button><button class="btn" id="pRub">🖨 ${u.printRubric}</button></div>
+  <div class="card"><b>${u.photoTitle}</b><p>${u.photoHelp}</p><input type="file" accept="image/*" capture="environment" id="phFile"><div id="photoWrap"></div>
+  <div id="phCtl" class="hidden"><div class="slider"><label>${u.opacity}</label><input type="range" id="phOp" min="0" max="1" step="0.05" value="0.7"></div><label class="switch"><input type="checkbox" id="phBlink"> ${u.blink}</label><button class="btn" id="phReset">${u.resetCorners}</button></div></div>
+  <div class="card"><b>${u.selfTitle}</b>${u.selfItems.map((s, i) => `<label class="switch"><input type="checkbox" class="sc" data-i="${i}"> ${s}</label>`).join("")}<p>${u.score}: <b id="scVal">0</b> ${u.outOf} 10</p></div>
+  <div class="card"><b>${u.rubricTitle}</b><table class="dt"><tbody>${u.rubric.map(([n, m]) => `<tr><td>${n}</td><td>${m}</td><td style="width:22%"></td></tr>`).join("")}<tr><td><b>Total</b></td><td><b>20</b></td><td></td></tr></tbody></table><p>${u.rubricNote}</p></div>`;
+  $$("#paperSeg button").forEach((b) => { b.classList.toggle("on", b.dataset.p === ST.paper); b.onclick = () => { ST.paper = b.dataset.p; VB = null; save(); rebuild(); renderChrome(); renderPane(); drawSheet(false); updateCaption(); }; });
+  $("#pWs").onclick = () => printSheet("ws"); $("#pAns").onclick = () => printSheet("ans"); $("#pRub").onclick = printRubric;
+  $$(".sc").forEach((c) => (c.onchange = () => { $("#scVal").textContent = $$(".sc:checked").length * 2; }));
+  photoInit();
+}
+function printSheet(kind) {
+  if (kind === "ans" && VAL.some((r) => !r.pass)) { alert(fmt(U().errors, { n: VAL.filter((r) => !r.pass).length })); return; }
+  const L = CUR.L, items = kind === "ws" ? CUR.items.filter((i) => i.s === -1).concat(CUR.givenItems) : CUR.items.filter((i) => i.s >= -1);
+  $("#pageSize").textContent = `@page{size:${L.id} landscape;margin:0}`;
+  const pa = $("#printArea"); pa.innerHTML = ""; const s = document.createElementNS(SVGNS, "svg"); s.setAttribute("viewBox", `0 0 ${L.W} ${L.H}`); s.setAttribute("width", L.W + "mm"); s.setAttribute("height", L.H + "mm"); renderStatic(s, L, items); pa.appendChild(s);
+  setTimeout(() => window.print(), 50);
+}
+function printRubric() {
+  const u = U(); $("#pageSize").textContent = "@page{size:A4 portrait;margin:0}";
+  $("#printArea").innerHTML = `<div class="rub"><h2>${u.rubricTitle}</h2><p>SHEET ${SHEET.no} – ${JT(ST.job).name}</p><table><tr><th></th><th>Max</th><th>${u.marks}</th></tr>${u.rubric.map(([n, m]) => `<tr><td>${n}</td><td>${m}</td><td></td></tr>`).join("")}<tr><td><b>Total</b></td><td><b>20</b></td><td></td></tr></table><p>${u.rubricNote}</p><p>${u.trainee}: ____________________ &nbsp; ${u.instructorSign}: ____________________</p></div>`;
+  setTimeout(() => window.print(), 50);
+}
+/* photo: 4-corner homography → warp onto sheet → overlay answer */
+function photoInit() {
+  const wrap = $("#photoWrap"); let img = null, pts = [], blinkIv = null;
+  $("#phFile").onchange = (e) => { const f = e.target.files[0]; if (!f) return; img = new Image(); img.onload = () => { pts = []; drawSrc(); }; img.src = URL.createObjectURL(f); };
+  function drawSrc() { wrap.innerHTML = '<canvas id="phC"></canvas>'; const c = $("#phC"), sc = Math.min(1, 1600 / Math.max(img.width, img.height)); c.width = img.width * sc; c.height = img.height * sc;
+    const g = c.getContext("2d"); g.drawImage(img, 0, 0, c.width, c.height); pts.forEach((p, i) => { g.fillStyle = "#e11d48"; g.beginPath(); g.arc(p[0], p[1], Math.max(6, c.width / 150), 0, 7); g.fill(); g.font = `${Math.max(14, c.width / 50)}px sans-serif`; g.fillText(i + 1, p[0] + 8, p[1] - 8); });
+    c.onclick = (ev) => { if (pts.length >= 4) return; const r = c.getBoundingClientRect(); pts.push([(ev.clientX - r.left) * c.width / r.width, (ev.clientY - r.top) * c.height / r.height]); if (pts.length === 4) warp(c); else drawSrc(); }; }
+  function warp(src) { const L = CUR.L, fr = L.frame, dst = [[fr.x, fr.y], [fr.x + fr.w, fr.y], [fr.x + fr.w, fr.y + fr.h], [fr.x, fr.y + fr.h]];
+    const H = homography(dst, pts), ppm = 2, out = document.createElement("canvas"); out.width = L.W * ppm; out.height = L.H * ppm;
+    const sg = src.getContext("2d").getImageData(0, 0, src.width, src.height), og = out.getContext("2d").createImageData(out.width, out.height);
+    for (let v = 0; v < out.height; v++) for (let u = 0; u < out.width; u++) { const x = u / ppm, y = v / ppm, w = H[6] * x + H[7] * y + 1, px = Math.round((H[0] * x + H[1] * y + H[2]) / w), py = Math.round((H[3] * x + H[4] * y + H[5]) / w), o = (v * out.width + u) * 4;
+      if (px >= 0 && py >= 0 && px < src.width && py < src.height) { const q = (py * src.width + px) * 4; og.data[o] = sg.data[q]; og.data[o + 1] = sg.data[q + 1]; og.data[o + 2] = sg.data[q + 2]; og.data[o + 3] = 255; } else { og.data[o + 3] = 255; og.data[o] = og.data[o + 1] = og.data[o + 2] = 220; } }
+    out.getContext("2d").putImageData(og, 0, 0); wrap.innerHTML = ""; wrap.appendChild(out);
+    const ov = staticSVG(CUR.items.filter((i) => i.s >= -1), L, "ovl"); ov.style.opacity = $("#phOp").value; $$(".ink", ov).forEach((p) => { p.setAttribute("stroke", "#e11d48"); p.setAttribute("fill", "none"); }); $$(".fillink", ov).forEach((p) => p.setAttribute("fill", "#e11d48")); $$(".paper", ov).forEach((p) => p.remove());
+    wrap.appendChild(ov); $("#phCtl").classList.remove("hidden");
+    $("#phOp").oninput = () => (ov.style.opacity = $("#phOp").value);
+    $("#phBlink").onchange = (e) => { clearInterval(blinkIv); if (e.target.checked) blinkIv = setInterval(() => (ov.style.visibility = ov.style.visibility === "hidden" ? "visible" : "hidden"), 600); else ov.style.visibility = "visible"; };
+    $("#phReset").onclick = () => { pts = []; clearInterval(blinkIv); $("#phCtl").classList.add("hidden"); drawSrc(); }; }
+}
+function homography(src, dst) { // maps src(x,y) -> dst(u,v)
+  const A = [], b = [];
+  for (let i = 0; i < 4; i++) { const [x, y] = src[i], [u, v] = dst[i]; A.push([x, y, 1, 0, 0, 0, -u * x, -u * y]); b.push(u); A.push([0, 0, 0, x, y, 1, -v * x, -v * y]); b.push(v); }
+  for (let c = 0; c < 8; c++) { let p = c; for (let r = c + 1; r < 8; r++) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r; [A[c], A[p]] = [A[p], A[c]]; [b[c], b[p]] = [b[p], b[c]];
+    for (let r = 0; r < 8; r++) if (r !== c) { const f = A[r][c] / A[c][c]; for (let k = c; k < 8; k++) A[r][k] -= f * A[c][k]; b[r] -= f * b[c]; } }
+  return b.map((v, i) => v / A[i][i]);
+}
+
+/* ---------------- 3D (lazy) ---------------- */
+let T3 = null;
+function loadThree() {
+  if (window.THREE && THREE.OrbitControls) return Promise.resolve();
+  const add = (src) => new Promise((res, rej) => { const s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
+  return Promise.race([add("https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js").then(() => add("https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js")),
+    new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 12000))]);
+}
+function pane3D(el) {
+  const u = U(); el.innerHTML = `<div id="d3box"><div id="d3msg"><button class="btn pri" id="d3go">${u.d3show}</button></div></div><p style="font-size:.85em">${u.d3note}</p><div id="d3extra"></div>`;
+  if (T3) { T3.dispose(); T3 = null; }
+  const go = () => { $("#d3msg").textContent = u.d3loading; loadThree().then(() => { try { build3D(); } catch (e) { console.warn(e); $("#d3msg").textContent = u.d3fail; } }).catch(() => { $("#d3msg").textContent = u.d3fail; }); };
+  $("#d3go").onclick = go; if (window.innerWidth >= 1024 || T3 === false) go();
+}
+function build3D() {
+  const box = $("#d3box"); $("#d3msg").remove();
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true }); renderer.setPixelRatio(Math.min(2, devicePixelRatio)); box.appendChild(renderer.domElement);
+  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(40, 4 / 3, 1, 20000), ctl = new THREE.OrbitControls(cam, renderer.domElement); ctl.enableDamping = true;
+  scene.add(new THREE.AmbientLight(0xffffff, 0.7)); const dl = new THREE.DirectionalLight(0xffffff, 0.6); dl.position.set(400, 900, 600); scene.add(dl);
+  const job = JOBS[ST.job].id, L = CUR.L, edgeMat = new THREE.LineBasicMaterial({ color: 0x111111 });
+  const sheetLines = (ox, oz, filter) => { const s = staticSVG(CUR.items.filter((i) => i.s >= -1 && (!filter || filter(i))), L, "mini"); s.style.cssText = "position:absolute;left:-9999px;width:420px;height:297px"; document.body.appendChild(s);
+    const pos = []; $$("path", s).forEach((p) => { let len = 0; try { len = p.getTotalLength(); } catch (e) {} let prev = null; for (let t = 0; t <= len; t += 1) { const q = p.getPointAtLength(t); if (prev && Math.hypot(q.x - prev.x, q.y - prev.y) < 1.6) pos.push(ox + prev.x, 0.6, oz + prev.y, ox + q.x, 0.6, oz + q.y); prev = q; } });
+    s.remove(); const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); return new THREE.LineSegments(g, edgeMat); };
+  const paper = (ox, oz) => { const m = new THREE.Mesh(new THREE.BoxGeometry(L.W, 0.5, L.H), new THREE.MeshStandardMaterial({ color: 0xffffff })); m.position.set(ox + L.W / 2, 0.25, oz + L.H / 2); return m; };
+  const target = new THREE.Vector3(0, 0, 0);
+  SHEET.scene3D(job, { THREE, scene, cam, target, edgeMat, sheetLines, paper, L, CUR, extras: $("#d3extra"), ST });
+  ctl.target.copy(target);
+  const resize = () => { const w = box.clientWidth, h = box.clientHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }; resize();
+  let raf = 0; const loop = () => { raf = requestAnimationFrame(loop); ctl.update(); renderer.render(scene, cam); }; loop();
+  window.addEventListener("resize", resize);
+  T3 = { dispose: () => { cancelAnimationFrame(raf); window.removeEventListener("resize", resize); renderer.dispose(); } };
+}
+
+/* ---------------- validator modal ---------------- */
+function openValidator() {
+  const u = U(), tests = V.selfTest();
+  const rows = VAL.map((r) => `<tr><td>${r.name}</td><td class="${r.pass ? "pass" : "fail"}">${r.pass ? u.pass : u.fail}</td><td>${r.val}</td></tr>`).join("");
+  const trows = tests.map((t) => `<tr><td>${t.name}</td><td>${t.rule}</td><td class="${t.caught && t.cleanPass ? "pass" : "fail"}">${t.caught ? u.fail + " ✓" : u.pass + " ✗"} (${u.expectFail})</td><td>${t.val}</td></tr>`).join("");
+  $("#valBox").innerHTML = `<h3>✔ ${u.valTitle}</h3><p><b>${JT(ST.job).name}</b> · ${ST.paper} · ${VAL.every((r) => r.pass) ? `<span class="pass">${u.allPass}</span>` : `<span class="fail">${fmt(u.errors, { n: VAL.filter((r) => !r.pass).length })}</span>`}</p>
+    <table><thead><tr><th>${u.rule}</th><th>${u.result}</th><th>${u.value}</th></tr></thead><tbody>${rows}</tbody></table><h4>${u.brokenTests}</h4><table><tbody>${trows}</tbody></table><div class="btnrow"><button class="btn pri" id="valClose">${u.close}</button></div>`;
+  $("#valModal").classList.remove("hidden"); $("#valClose").onclick = () => $("#valModal").classList.add("hidden");
+  const bad = VAL.filter((r) => !r.pass); if (bad.length) $$("#drawing [data-role]", svg).forEach((e) => e.classList.remove("flash"));
+}
+
+/* ---------------- job / global controls ---------------- */
+function selectJob(i) { ST.job = i; ST.step = 0; ST.level = 1; hinted.clear(); revealed = false; playing = false; ST.final = false; stopExam(); VB = null; QZ = QZ; save(); rebuild(); renderChrome(); renderPane(); showStep(true); }
+$("#nextBtn").onclick = () => { playing = false; next(); };
+$("#prevBtn").onclick = prev;
+$("#playBtn").onclick = () => { playing = !playing; updateCaption(); if (playing) { if (ST.step === nSteps() - 1 && isDone()) { ST.step = 0; } showStep(true); } else { speechSynthesis && speechSynthesis.cancel(); } };
+$("#hintBtn").onclick = () => { hinted.add(ST.step); updateCaption(); drawSheet(true).then(() => { speakStep(); if (ST.along) showAlong(); }); };
+$("#speakBtn").onclick = () => { const tx = JT(ST.job).steps[ST.step]; speak(`${tx[0]}. ${tx[1]} ${tx[2]}`); };
+$("#rateSel").value = String(ST.rate); $("#rateSel").onchange = (e) => { ST.rate = +e.target.value; save(); };
+$("#finalBtn").onclick = () => { if (!ST.final && VAL.some((r) => !r.pass)) { alert(fmt(U().errors, { n: VAL.filter((r) => !r.pass).length })); return; } ST.final = !ST.final; playing = false; hideAlong(); drawSheet(false); updateCaption(); };
+$("#zIn").onclick = () => zoomAt(1.3, VB.x + VB.w / 2, VB.y + VB.h / 2);
+$("#zOut").onclick = () => zoomAt(1 / 1.3, VB.x + VB.w / 2, VB.y + VB.h / 2);
+$("#zFit").onclick = () => { if (isMob() && VB && VB.fit && VB.w < CUR.L.W - 1) VB = { x: 0, y: 0, w: CUR.L.W, h: CUR.L.H, full: CUR.L.id, fit: true }; else fitVB(); applyVB(); };
+$("#z100").onclick = () => { const r = svg.getBoundingClientRect(); const ppm = 96 / 25.4; const w = r.width / ppm, h = r.height / ppm; const cx = VB.x + VB.w / 2, cy = VB.y + VB.h / 2; VB = { x: cx - w / 2, y: cy - h / 2, w, h, full: CUR.L.id }; applyVB(); };
+$$("#langSeg button").forEach((b) => (b.onclick = () => { ST.lang = b.dataset.l; save(); renderChrome(); renderPane(); updateCaption(); speakStep(); }));
+$("#menuBtn").onclick = (e) => { e.stopPropagation(); $("#menu").classList.toggle("hidden"); };
+document.addEventListener("click", (e) => { if (!$("#menu").contains(e.target) && e.target !== $("#menuBtn")) $("#menu").classList.add("hidden"); });
+$$("#themeRow button").forEach((b) => (b.onclick = () => { ST.theme = b.dataset.t; save(); renderChrome(); }));
+$$("#fsRow button").forEach((b) => (b.onclick = () => { ST.fs = +b.dataset.f; save(); renderChrome(); updateCaption(); }));
+$("#valBtn").onclick = openValidator;
+$("#resetBtn").onclick = () => { if (confirm(fmt(U().confirmReset, { sheet: SHEET.no }))) { ST.prog = {}; save(); renderChrome(); renderPane(); } };
+$("#capText").onclick = () => $("#capText").classList.toggle("open");
+document.addEventListener("keydown", (e) => { if (/input|select|textarea/i.test(e.target.tagName)) return;
+  if (e.key === "ArrowRight") { playing = false; next(); } else if (e.key === "ArrowLeft") prev(); else if (e.key === "v" || e.key === "V") openValidator(); else if (e.key === "f" || e.key === "F") $("#finalBtn").click(); else if (e.key === "Escape") $("#valModal").classList.add("hidden"); });
+if (window.ResizeObserver) new ResizeObserver(() => { if (CUR) { sizeSheet(); applyVB(); } }).observe($("#sheetWrap"));
+window.addEventListener("resize", () => { sizeSheet(); applyVB(); document.documentElement.style.setProperty("--capH", $("#caption").offsetHeight + "px"); });
+
+/* ---------------- boot ---------------- */
+function boot() {
+  rebuild(); renderChrome(); renderPane(); fitVB(); showStep(false); updateCaption(); requestAnimationFrame(() => { sizeSheet(); applyVB(); });
+  // console self-test: every job, both papers
+  if (/selftest/.test(location.search)) setTimeout(() => { for (const p of ["A3", "A4"]) JOBS.forEach((j, i) => { const r = V.validateJob(i, p, ST.params).rules; const f = r.filter((x) => !x.pass);
+    console.log(`[VALIDATOR] ${p} ${j.id}: ${f.length ? "FAIL – " + f.map((x) => x.id + " (" + x.val + ")").join("; ") : "PASS (" + r.length + " rules)"}`); });
+    V.selfTest().forEach((t) => console.log(`[SELF-TEST] ${t.name}: ${t.caught && t.cleanPass ? "PASS (fault caught)" : "FAIL"}`)); }, 300);
+}
+boot();
+</script>
+</body></html>
